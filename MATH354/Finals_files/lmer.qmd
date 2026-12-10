@@ -1,0 +1,330 @@
+---
+title: "(scratched) lmer"
+format: html
+---
+
+# Fit LMER
+
+```{r}
+mod.mid = lmer(Proportion ~ Age + Location 
+                          + TargetRace * Condition + (1 | ID),
+                          data = dat.mid
+)
+```
+
+# Check Conditions For Use
+
+## Residuals
+
+### Marginal Residuals
+
+```{r}
+margdat <- model.frame(mod.mid) |>
+  mutate(y.hat = as.numeric(model.matrix(mod.mid) %*% fixef(mod.mid))) |>
+  mutate(r.marginal = Proportion - y.hat)
+
+var.r <- sigma(mod.mid)^2
+Sigma.gamma <- as.matrix(VarCorr(mod.mid)$ID)
+
+subjects <- unique(margdat$ID)
+marg.res <- tibble(Subject = subjects, MD = NA_real_, p = NA_real_, z = NA_real_)
+
+for(i in seq_along(subjects)){
+  curr.dat <- margdat |> filter(ID == subjects[i])
+
+  Zi <- rep(1, nrow(curr.dat))
+  Sigma.epsilon.i <- Zi %*% Sigma.gamma %*% t(Zi) + diag(var.r, nrow(curr.dat))
+
+  marg.res$MD[i] <- t(curr.dat$r.marginal) %*% solve(Sigma.epsilon.i) %*% curr.dat$r.marginal
+  marg.res$p[i]  <- pchisq(marg.res$MD[i], df = nrow(curr.dat), lower.tail = FALSE)
+  marg.res$z[i]  <- qnorm(marg.res$p[i], lower.tail = FALSE)
+}
+mr.qq <- histoqq(marg.res$z)
+```
+
+```{r}
+#| label: fig-marg-residuals
+#| fig-cap: "Marginal Residual Analysis"
+#| fig-width: 8
+#| fig-height: 5
+#| scale: "80%"
+#| fig-align: "center"
+#| size: scriptsize
+
+mr.qq
+```
+
+### Conditional Residuals
+
+```{r}
+conditional.residuals <- resid(mod.mid)
+
+cr.qq <- histoqq(conditional.residuals)
+
+cr.resvsfit <- ggplot(data = tibble(cr = conditional.residuals / sigma(mod.mid),
+                                    fitted = fitted(mod.mid))) +
+  geom_point(aes(x = fitted, y = cr), shape = 1) +
+  geom_hline(yintercept = 0,
+             color = "#CC79A7",
+             linetype = "dashed",
+             linewidth = 1) +
+  theme_bw() +
+  theme(aspect.ratio = 1) +
+  xlab("Fitted Values") +
+  ylab("Conditional Residuals")
+```
+
+```{r}
+#| label: fig-cond-residuals
+#| fig-cap: "Conditional Residual Analysis"
+#| fig-width: 8
+#| fig-height: 8
+#| scale: "80%"
+#| fig-align: "center"
+#| size: scriptsize
+
+cr.qq | cr.resvsfit
+```
+
+```{r}
+sim.res <- DHARMa::simulateResiduals(fittedModel = mod.mid)
+
+simdat <- data.frame(pred_rank = rank(sim.res$fittedPredictedResponse,
+                                      ties.method = "average") /
+                                 length(sim.res$fittedPredictedResponse),
+                     residual = sim.res$scaledResiduals)
+
+hetero.plot <- ggplot(simdat, aes(x = pred_rank, y = residual)) +
+  geom_point(alpha = 0.3) +
+  geom_hline(yintercept = c(0.25, 0.5, 0.75),
+             linetype = "dashed", color = "grey30", linewidth = 0.5) +
+  geom_quantile(quantiles = c(0.25, 0.5, 0.75),
+                formula = y ~ poly(x, 2), color = "black", linewidth = 0.8) +
+  scale_x_continuous(limits = c(0, 1)) +
+  scale_y_continuous(limits = c(0, 1)) +
+  xlab("Rank-Transformed Model Predictions") +
+  ylab("Uniform Residuals") +
+  ggtitle("Simulated Residuals vs. Predicted") +
+  theme_bw()
+```
+
+```{r}
+#| label: fig-cond-residuals-1
+#| fig-cap: "Simulated Conditional Residual"
+#| fig-width: 8
+#| fig-height: 8
+#| scale: "80%"
+#| fig-align: "center"
+#| size: scriptsize
+
+hetero.plot
+```
+
+## Multicollinearity
+
+```{r}
+car::vif(mod.mid) |>
+  knitr::kable(digits = 3)
+```
+
+## Random Intercept Condition
+
+```{r}
+random.intercepts <- ranef(mod.mid)$ID[[1]]
+```
+
+```{r}
+#| label: fig-random-intercept
+#| fig-cap: "Random Intercept Condition"
+#| fig-width: 8
+#| fig-height: 5
+#| scale: "80%"
+#| fig-align: "center"
+#| size: scriptsize
+
+gamma.qq <- histoqq(random.intercepts)
+``` 
+
+```{r}
+mod.mid = lm(Proportion ~ Age + Location 
+                          + TargetRace * Condition,
+                          data = dat.mid
+)
+```
+
+## Check Conditions For Use
+
+### Residuals
+
+```{r}
+source("plotResiduals.R")
+source("plotInfluence.R")
+```
+
+```{r}
+#| label: fig-residuals
+#| fig-cap: "Marginal Residual Analysis"
+#| fig-width: 8
+#| fig-height: 5
+#| scale: "80%"
+#| fig-align: "center"
+#| size: scriptsize
+
+plotResiduals(mod.mid)
+```
+
+### Multicollinearity
+
+```{r}
+car::vif(mod.mid) |>
+  knitr::kable(digits = 3)
+```
+
+### Outlier
+
+```{r}
+#| label: fig-outlier
+#| fig-cap: "Outlier Analysis"
+#| fig-width: 10
+#| fig-height: 8
+#| scale: "80%"
+#| fig-align: "center"
+#| size: scriptsize
+
+plotInfluence(mod.mid)
+```
+
+## Inferrences
+### ANOVA
+```{r}
+#| label: tbl-ANOVA-mid
+#| tbl-cap: "ANOVA"
+#| tbl-align: "center"
+#| echo: false
+car::Anova(mod.mid) |>
+  data.frame() |>
+  rename("df" = "Df",
+         "p"  = "Pr..F.") |>
+  mutate(p = ifelse(is.na(p), "",
+                    ifelse(p < 0.001, "<0.001", round(p, 3)))) |>
+  knitr::kable(digits = 3)
+```
+
+```{r}
+predictors <- names(coef(mod.mid))[-1]
+overall_f <- car::linearHypothesis(mod.mid, hypothesis.matrix = predictors)
+
+effectsize::F_to_omega2(f = overall_f$F[2],
+                        df = overall_f$Df[2],
+                        df_error = overall_f$Res.Df[2])
+```
+
+### Inference on coefficients
+
+```{r}
+df = summary(mod.mid)$df[2]
+
+coefs.mid = data.frame(summary(mod.mid)$coefficients) |>
+  tibble::rownames_to_column("term") |>
+  rename("SE" = "Std..Error",
+         "t"  = "t.value") |>
+  mutate(p = 2 * pt(-abs(t), df = df))
+```
+
+```{r}
+#| label: tbl-coeffs-mid
+#| tbl-cap: "Inferences about Coefficients"
+#| tbl-align: "center"
+#| echo: false
+coefs.mid |>
+  knitr::kable(digits = 4)
+```
+
+### Post-hoc testings
+```{r}
+emm.mid = emmeans(mod.mid, ~ Condition * TargetRace,
+                   weights = "proportional")
+
+plot.mid = as.data.frame(emm.mid)
+```
+
+```{r}
+#| label: tbl-emm
+#| tbl-cap: "Estimated Marginal Means by Condition and Target Race"
+#| tbl-align: "center"
+#| echo: false
+plot.mid |>
+  knitr::kable(digits = 3)
+```
+
+```{r}
+#| label: tbl-pairs-cond
+#| tbl-cap: "Condition Differences (3-house minus 2-house) Within Each Target Race"
+#| tbl-align: "center"
+#| echo: false
+pairs.cond.mid = pairs(emm.mid, by = "TargetRace", adjust = "tukey")
+
+pairs.cond.mid |>
+  confint() |>
+  data.frame() |>
+  rename("Comparison" = "contrast") |>
+  knitr::kable(digits = 3)
+```
+
+```{r}
+#| label: fig-emm
+#| fig-cap: "Estimated Proportion by Target Race and Condition"
+#| fig-width: 8
+#| fig-height: 5
+ggplot(plot.mid,
+       aes(x = TargetRace, y = emmean, color = Condition, group = Condition)) +
+  geom_pointrange(aes(ymin = lower.CL, ymax = upper.CL),
+                  position = position_dodge(width = 0.4)) +
+  labs(x = "Target race", y = "Estimated marginal mean proportion",
+       color = NULL) +
+  theme_bw()
+```
+
+```{r}
+dat.poor = dat.poor |>
+  drop_na(Proportion, Age, Location, TargetRace, Condition, ID)
+```
+
+
+
+```{r}
+set.seed(7272)
+k <- 10; n <- nrow(dat.poor)
+flds <- caret::createFolds(y = dat.poor$Proportion, k = k)
+
+cv <- tibble(y = dat.poor$Proportion,
+             OLS = numeric(n),
+             RandInt = numeric(n))
+
+ctrl <- lmerControl(optimizer = "bobyqa", optCtrl = list(maxfun = 2e5))
+
+for (i in 1:k) {
+  train <- dat.poor[-flds[[i]], ]
+  test  <- dat.poor[flds[[i]], ]
+
+  # no mixed effects
+  m0 <- lm(Proportion ~ Age + Location + TargetRace * Condition,
+           data = train)
+
+  # random intercept only
+  m1 <- lmer(Proportion ~ Age + Location + TargetRace * Condition
+             + (1 | ID),
+             data = train, control = ctrl)
+
+  cv$OLS[flds[[i]]] <- predict(m0, test)
+  cv$RandInt[flds[[i]]] <- predict(m1, newdata = test, allow.new.levels = TRUE)
+}
+
+# cross-validated error per model
+cv_results <- cv |>
+  summarise(across(-y, list(RMSE = ~ sqrt(mean((y - .x)^2)),
+                            MAE  = ~ mean(abs(y - .x))))) |>
+  pivot_longer(everything(),
+               names_to = c("model", ".value"),
+               names_sep = "_")
+```

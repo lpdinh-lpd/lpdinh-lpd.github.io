@@ -1,0 +1,28 @@
+---
+title: "Untitled"
+format: html
+---
+
+```{r}
+library(MASS)
+library(tidyverse)
+library(patchwork)
+library(effectsize)
+library(dplyr) 
+library(GGally)
+library(lme4)
+library(DHARMa)
+library(caret)
+library(emmeans)
+library(pbkrtest)
+```
+
+```{r}
+vee = read_csv("veethesis.csv")
+```
+
+
+```{r}
+mod = lmer(Politeness ~ Age + Gender + Condition + (1 + Stimulus | Subject),
+                        data = vee)
+```

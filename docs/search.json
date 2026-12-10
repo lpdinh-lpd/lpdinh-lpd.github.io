@@ -1786,5 +1786,362 @@
       "Data Analysis I",
       "Homework 1: One Sample Inference"
     ]
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#introduction",
+    "href": "MATH354_Final/SlideDeck.html#introduction",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Introduction",
+    "text": "Introduction\n\nLei. et al. (2026) ask how the magnitude of race-wealth stereotypes in children are affected by the granularity of available wealth classifications\nIn particular, they consider a 2-house (Rich, Poor), and 3-house (Rich, Middle, Poor) condition (\\(n = 45\\), \\(n = 40\\))\nChildren assigned to each condition are presented target children of various races (White, Black, LatinX, Asian) and instructed to classify each.\nAre race-wealth stereotypes reduced when a middle class is introduced?\n\n\n\n\n\\[\n\\newcommand{\\var}{\\text{var}}\n\\newcommand{\\sd}{\\text{sd}}\n\\newcommand{\\cov}{\\text{cov}}\n\\]"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#eda-placement-breakdown-by-race",
+    "href": "MATH354_Final/SlideDeck.html#eda-placement-breakdown-by-race",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "EDA: Placement Breakdown by Race",
+    "text": "EDA: Placement Breakdown by Race\n\n\n\nFigure 1: Distribution of house placements for each target race across condition."
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#eda-study-design-balance",
+    "href": "MATH354_Final/SlideDeck.html#eda-study-design-balance",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "EDA: Study Design Balance",
+    "text": "EDA: Study Design Balance\n\n\n\nFigure 2: Distribution of subject characteristics by condition"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#inference-for-study-design-balance",
+    "href": "MATH354_Final/SlideDeck.html#inference-for-study-design-balance",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Inference for Study Design Balance",
+    "text": "Inference for Study Design Balance\n\n\n\n\n\nTable 1: Two sample \\(\\chi^2\\) proportion test for subject race across condition (3-House \\(n = 35\\), 2-House \\(n=43\\)).\n\n\n\n\n\n\nRace\n3-House\n2-House\n\\(\\chi^2\\)\n\\(p\\)\n\n\n\n\nWhite\n45.7%\n48.8%\n0.00\n0.963\n\n\nBlack\n37.1%\n30.2%\n0.16\n0.687\n\n\nMultiple\n14.3%\n18.6%\n0.04\n0.839\n\n\nOther\n2.9%\n2.3%\n0.00\n&gt;0.999\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nTable 2: Two-sample ANOVA for age and income cross condition (3-House: Age \\(n = 40\\), Income \\(n=34\\), 2-House: Age \\(n = 44\\), Income \\(n=38\\))\n\n\n\n\n\n\nVariable\n3-House\n2-House\n\\(F\\)\n\\(p\\)\n\n\n\n\nAge (years)\n6.74\n6.03\n2.52\n0.116\n\n\nIncome (thousands)\n52.43\n48.18\n0.57\n0.454"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#regression-considerations-and-proposed-model",
+    "href": "MATH354_Final/SlideDeck.html#regression-considerations-and-proposed-model",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Regression Considerations and Proposed Model",
+    "text": "Regression Considerations and Proposed Model\n\n\n\nConsiderations\n\n\n\nRepeated measures\nClassification and proportion are not continuous on \\(\\mathbb{R}\\)\nWealth categories are ordinal\n\n\n\n\nIgnore ordinal categories, address (1) and (2) via a mixed-effects logistic regression available in R through glmer (Bates et al. (2015)).\n\n\n\nProposed Model\n\n\n\\[\n\\begin{aligned}\n\\text{logit}\\, P(Y_{ij} &= \\text{Poor}) = (\\beta_0 + \\gamma_i) + \\beta_1 x_{1ij} + \\beta_2 \\text{Inc}_i + \\beta_3 \\text{Age}_i +  \\\\\n&+ \\beta_4 \\text{Loc}_i + \\boldsymbol{\\beta}_{5,6,7}^{\\top} \\mathbf{Race}_{ij} + \\boldsymbol{\\beta}_{8,9,10}^\\top \\left(x_{1ij} \\times \\mathbf{Race}_{ij}\\right)\n\\end{aligned}\n\\] where \\(x_{1ij} = I(\\text{3-house})\\); income and age are standardized."
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#analysis-of-fit",
+    "href": "MATH354_Final/SlideDeck.html#analysis-of-fit",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Analysis of Fit",
+    "text": "Analysis of Fit\n\n\n\n\n\nFigure 3: Left: Randomized Quantile Residuals. Right: Residual Histo-q-q"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#analysis-of-fit-random-intercept",
+    "href": "MATH354_Final/SlideDeck.html#analysis-of-fit-random-intercept",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Analysis of Fit: Random Intercept",
+    "text": "Analysis of Fit: Random Intercept\n\n\n\nFigure 4: Random Intercept Histo-q-q"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#reduced-model",
+    "href": "MATH354_Final/SlideDeck.html#reduced-model",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Reduced Model",
+    "text": "Reduced Model"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#models-agree",
+    "href": "MATH354_Final/SlideDeck.html#models-agree",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Models Agree!",
+    "text": "Models Agree!"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#post-hoc-analysis",
+    "href": "MATH354_Final/SlideDeck.html#post-hoc-analysis",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Post-Hoc Analysis",
+    "text": "Post-Hoc Analysis"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#do-subjects-have-own-race-bias",
+    "href": "MATH354_Final/SlideDeck.html#do-subjects-have-own-race-bias",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Do Subjects Have Own-Race Bias?",
+    "text": "Do Subjects Have Own-Race Bias?\n\nCan we improve the predictive power of our model by including a feature capturing when Subject Race = Target Race?\n\n\n\n\n\n\n\n\nTable 5: Base model vs. Base + subject-target race match (\\(n\\) = 70)\n\n\n\n\n\n\nModel\nAIC\nBIC\n\n\n\n\nBase\n2190.1\n2255.2\n\n\nBase + Same Race\n2192.0\n2262.5\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nTable 6: Key coefficients (log-odds of Poor) before and after adding the race-match indicator\n\n\n\n\n\n\nTerm\nBase\n+ Match\n\n\n\n\nBlack\n1.30\n1.29\n\n\nLatinX\n0.65\n0.63\n\n\nAsian\n0.67\n0.65\n\n\n3H \\(\\times\\) Black\n-1.01\n-1.01\n\n\n3H \\(\\times\\) LatinX\n-0.39\n-0.38\n\n\n3H \\(\\times\\) Asian\n-0.52\n-0.52\n\n\n\n\n\n\n\n\n\n\nAIC and BIC favor the base model, and the race coefficients are unchanged: placements reflect the target’s race, not a match with the subject’s."
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#references-1",
+    "href": "MATH354_Final/SlideDeck.html#references-1",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "References",
+    "text": "References\n\n\nBates, Douglas, Martin Mächler, Ben Bolker, and Steve Walker. 2015. “Fitting Linear Mixed-Effects Models Using lme4.” Journal of Statistical Software 67 (1): 1–48. https://doi.org/10.18637/jss.v067.i01."
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#middle-wealth-house-across-target-races",
+    "href": "MATH354_Final/SlideDeck.html#middle-wealth-house-across-target-races",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Middle-Wealth House Across Target Races",
+    "text": "Middle-Wealth House Across Target Races\nModel Comparison\n\n\n\n\n\n\n\nTable 3: Models Comparison (Middle) - OLS\n\n\n\n\n\n\nAIC\nAICc\nBIC\nR2\nR2_adjusted\nRMSE\nSigma\n\n\n\n\n-66.05\n-65.32\n-44.53\n0.08\n0.05\n0.19\n0.19\n\n\n\n\n\n\n\n\n\n\n\n\nRandom effect variances not available. Returned R2 does not account for random effects.\n\n\n\n\nTable 4: Models Comparison (Middle) - Random Intercept\n\n\n\n\n\n\nAIC\nAICc\nBIC\nR2_conditional\nR2_marginal\nRMSE\nSigma\n\n\n\n\n-31.75\n-30.8\n-7.15\nNA\n0.08\n0.19\n0.19\n\n\n\n\n\n\n\n\n\nFit LMER\n\\[\nY_{ij} = (\\beta_0 + \\gamma_i) + \\beta_1\\,\\text{Age}_{z,i} + \\boldsymbol{\\beta}_{2}^{\\top}\\,\\mathbf{Loc}_i + \\boldsymbol{\\beta}_{3,4,5}^{\\top}\\,\\mathbf{Race}_{ij} + \\varepsilon_{ij}\n\\]\n\n\nCheck Conditions For Use\nRandom Intercept Condition\n\n\nMarginal Residuals\n\n\n\n\n\n\n\n\n\n\n\nFigure 5: Marginal Residual Analysis (Middle)\n\n\n\n\n\n\nConditional Residuals\n\n\n\n\n\n\n\n\n\n\n\nFigure 6: Conditional Residual Analysis (Middle)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nFigure 7: Simulated Conditional Residual (Middle)\n\n\n\n\n\n\nMulticollinearity\n\n\n\n\n\n\n\nGVIF\nDf\nGVIF^(1/(2*Df))\n\n\n\n\nAge_z\n1.341\n1\n1.158\n\n\nLocation\n1.341\n1\n1.158\n\n\nTargetRace\n1.000\n3\n1.000\n\n\n\n\n\n\nInferrences\nModel Effect Size\n\n\n\nOmega2 (partial) |       95% CI\n-------------------------------\n0.07             | [0.00, 1.00]\n\n- One-sided CIs: upper bound fixed at [1.00].\n\n\n[1] \"small\"\n(Rules: cohen1992)\n\n\n\nANOVA\n\n\n\n\n\nTable 5: ANOVA (Middle)\n\n\n\n\n\n\n\nChisq\nDf\nPr(&gt;Chisq)\n\n\n\n\nAge_z\n6.209\n1\n0.013\n\n\nLocation\n1.136\n1\n0.287\n\n\nTargetRace\n0.278\n3\n0.964\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nTable 6: Effect Size (Middle)\n\n\n\n\n\n\nParameter\nOmega2_partial\nCI\nCI_low\nCI_high\n\n\n\n\nAge_z\n0.032\n0.95\n0.002\n1\n\n\nLocation\n0.001\n0.95\n0.000\n1\n\n\nTargetRace\n0.000\n0.95\n0.000\n1\n\n\n\n\n\n\n\n\n\nInference on coefficients\n\n\n\n\n\n\n\nTable 7: Inferences about Coefficients (Middle)\n\n\n\n\n\n\nterm\nEstimate\nSE\nt\np\n\n\n\n\n(Intercept)\n0.3534\n0.0381\n9.2634\n0.0000\n\n\nAge_z\n0.0391\n0.0157\n2.4917\n0.0127\n\n\nLocationHaverford\n-0.0382\n0.0359\n-1.0658\n0.2865\n\n\nTargetRaceBlack\n-0.0042\n0.0429\n-0.0970\n0.9227\n\n\nTargetRaceLatinX\n0.0000\n0.0429\n0.0000\n1.0000\n\n\nTargetRaceAsian\n0.0167\n0.0429\n0.3881\n0.6979"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#model-comparison",
+    "href": "MATH354_Final/SlideDeck.html#model-comparison",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Model Comparison",
+    "text": "Model Comparison\n\n\n\n\n\nTable 14: Models Comparison (Middle) - OLS\n\n\n\n\n\n\nAIC\nAICc\nBIC\nR2\nR2_adjusted\nRMSE\nSigma\n\n\n\n\n-57.61\n-56.48\n-34.31\n0.09\n0.05\n0.18\n0.19\n\n\n\n\n\n\n\n\n\n\n\n\nRandom effect variances not available. Returned R2 does not account for random effects.\n\n\n\n\nTable 15: Models Comparison (Middle) - Random Intercept\n\n\n\n\n\n\nAIC\nAICc\nBIC\nR2_conditional\nR2_marginal\nRMSE\nSigma\n\n\n\n\n-17.62\n-16.19\n8.59\nNA\n0.08\n0.18\n0.19"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#fit-lmer",
+    "href": "MATH354_Final/SlideDeck.html#fit-lmer",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Fit LMER",
+    "text": "Fit LMER\n\\[\n\\begin{aligned}\nY_{ij} &= (\\beta_0 + \\gamma_i) + \\beta_1\\,\\text{Age}_i + \\beta_2\\,\\text{Inc}_i + \\beta_3\\,\\text{Loc}_i + \\boldsymbol{\\beta}_{4,5,6}^{\\top}\\,\\mathbf{Race}_{ij} \\\\\n&\\quad + \\beta_7\\,\\text{Cond}_i + \\boldsymbol{\\beta}_{8,9,10}^{\\top}\\left(\\text{Cond}_i \\times \\mathbf{Race}_{ij}\\right) + \\varepsilon_{ij}\n\\end{aligned}\n\\]\n\n\\(Y_{ij}\\): proportion of child \\(i\\)’s placements of race \\(j\\) into the Poor house\n\\(\\text{Cond}_i = I(\\text{2-House})\\); 3-House is the reference level here\n\\(\\gamma_i \\sim N(0, \\sigma^2_\\gamma)\\), \\(\\varepsilon_{ij} \\sim N(0, \\sigma^2)\\); age and income standardized"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#condition-for-use-random-intercept-condition",
+    "href": "MATH354_Final/SlideDeck.html#condition-for-use-random-intercept-condition",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Condition For Use: Random Intercept Condition",
+    "text": "Condition For Use: Random Intercept Condition"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#condition-for-use-marginal-residuals",
+    "href": "MATH354_Final/SlideDeck.html#condition-for-use-marginal-residuals",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Condition For Use: Marginal Residuals",
+    "text": "Condition For Use: Marginal Residuals\n\n\n\n\n\nFigure 5: Marginal Residual Analysis (Middle)"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#condition-for-use-conditional-residuals",
+    "href": "MATH354_Final/SlideDeck.html#condition-for-use-conditional-residuals",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Condition For Use: Conditional Residuals",
+    "text": "Condition For Use: Conditional Residuals\n\n\n\n\n\n\n\n\n\n\n\nFigure 6: Conditional Residual Analysis (Middle)\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nFigure 7: Simulated Conditional Residual (Middle)"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#condition-for-use-multicollinearity",
+    "href": "MATH354_Final/SlideDeck.html#condition-for-use-multicollinearity",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Condition For Use: Multicollinearity",
+    "text": "Condition For Use: Multicollinearity\n\n\n\n\n\n\n\nGVIF\nDf\nGVIF^(1/(2*Df))\n\n\n\n\nAge_z\n1.341\n1\n1.158\n\n\nLocation\n1.341\n1\n1.158\n\n\nTargetRace\n1.000\n3\n1.000"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#model-effect-size",
+    "href": "MATH354_Final/SlideDeck.html#model-effect-size",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Model Effect Size",
+    "text": "Model Effect Size\n\n\n\nOmega2 (partial) |       95% CI\n-------------------------------\n0.21             | [0.10, 1.00]\n\n- One-sided CIs: upper bound fixed at [1.00].\n\n\n[1] \"medium\"\n(Rules: cohen1992)"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#anova",
+    "href": "MATH354_Final/SlideDeck.html#anova",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "ANOVA",
+    "text": "ANOVA\n\n\n\n\n\nTable 9: ANOVA (Poor)\n\n\n\n\n\n\nTerm\nChisq\nDf\nPr(&gt;Chisq)\n\n\n\n\nAge\n0.271\n1\n0.603\n\n\nLocation\n0.463\n1\n0.496\n\n\nIncome\n0.465\n1\n0.495\n\n\nTarget Race\n23.332\n3\n0.000\n\n\nCondition\n28.829\n1\n0.000\n\n\nTarget Race \\(\\times\\) Condition\n9.366\n3\n0.025"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#coefficients",
+    "href": "MATH354_Final/SlideDeck.html#coefficients",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Coefficients",
+    "text": "Coefficients\n\n\n\n\n\n\n\nTable 7: Inferences about Coefficients (Middle)\n\n\n\n\n\n\nterm\nEstimate\nSE\nt\np\n\n\n\n\n(Intercept)\n0.3534\n0.0381\n9.2634\n0.0000\n\n\nAge_z\n0.0391\n0.0157\n2.4917\n0.0127\n\n\nLocationHaverford\n-0.0382\n0.0359\n-1.0658\n0.2865\n\n\nTargetRaceBlack\n-0.0042\n0.0429\n-0.0970\n0.9227\n\n\nTargetRaceLatinX\n0.0000\n0.0429\n0.0000\n1.0000\n\n\nTargetRaceAsian\n0.0167\n0.0429\n0.3881\n0.6979"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#overall-model-inference",
+    "href": "MATH354_Final/SlideDeck.html#overall-model-inference",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Overall Model Inference",
+    "text": "Overall Model Inference\n\n\n\n\n\n\n\n\n\nTable 3: Likelihood-ratio tests (\\(n\\) = 71 subjects)\n\n\n\n\n\n\n\n\\(\\chi^2\\)\ndf\n\\(p\\)\n\n\n\n\nOverall\n81.5\n10\n&lt;0.001\n\n\nCondition\n30.7\n1\n&lt;0.001\n\n\nTarget Race\n35.9\n3\n&lt;0.001\n\n\nCond. \\(\\times\\) Race\n11.8\n3\n0.008\n\n\nAge\n0.4\n1\n0.553\n\n\nIncome\n0.7\n1\n0.419\n\n\nLocation\n0.6\n1\n0.434\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nFigure 5: ROC curves for predicting a poor placement."
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#model-coefficients",
+    "href": "MATH354_Final/SlideDeck.html#model-coefficients",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Model Coefficients",
+    "text": "Model Coefficients\n\n\n\n\n\nTable 4: Random intercept logistic regression fixed effect estimates\n\n\n\n\n\n\nTerm\nEstimate\nSE\n\\(z\\)\n\\(p\\)\n\n\n\n\nIntercept\n-0.71\n0.16\n-4.47\n&lt;0.001\n\n\n3-House\n-0.24\n0.22\n-1.07\n0.285\n\n\nBlack\n1.30\n0.20\n6.46\n&lt;0.001\n\n\nLatinX\n0.65\n0.20\n3.30\n&lt;0.001\n\n\nAsian\n0.67\n0.20\n3.39\n&lt;0.001\n\n\nAge (per SD = 2.1 yrs)\n-0.04\n0.07\n-0.59\n0.554\n\n\nIncome (per SD = $24k)\n0.05\n0.06\n0.81\n0.418\n\n\nHaverford\n-0.10\n0.12\n-0.78\n0.433\n\n\n3-House \\(\\times\\) Black\n-0.97\n0.30\n-3.29\n0.001\n\n\n3-House \\(\\times\\) LatinX\n-0.28\n0.29\n-0.95\n0.340\n\n\n3-House \\(\\times\\) Asian\n-0.50\n0.30\n-1.69\n0.090"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#cleaning-data",
+    "href": "MATH354_Final/SlideDeck.html#cleaning-data",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Cleaning Data",
+    "text": "Cleaning Data\n\nEach child places several targets of each race; we average to the proportion of a child’s placements of a target race into each house\nOne row per child \\(\\times\\) target race, so trials no longer need a binomial model\nPoor model: both conditions; outcome = proportion placed in the Poor house\nMiddle model: 3-House condition only; outcome = proportion placed in the Middle house\nAge and income standardized using one row per child"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#compare-models",
+    "href": "MATH354_Final/SlideDeck.html#compare-models",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Compare models",
+    "text": "Compare models\n\n\n\n\n\nTable 7: Models Comparison (Poor) - OLS\n\n\n\n\n\n\nAIC\nAICc\nBIC\nR2\nR2_adjusted\nRMSE\nSigma\n\n\n\n\n13.19\n14.34\n56.98\n0.19\n0.16\n0.24\n0.24\n\n\n\n\n\n\n\n\n\n\n\n\nRandom effect variances not available. Returned R2 does not account for random effects.\n\n\n\n\nTable 8: Models Comparison (Poor) - Random Intercept\n\n\n\n\n\n\nAIC\nAICc\nBIC\nR2_conditional\nR2_marginal\nRMSE\nSigma\n\n\n\n\n69.85\n71.2\n117.29\nNA\n0.19\n0.24\n0.24"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#check-conditions-for-use",
+    "href": "MATH354_Final/SlideDeck.html#check-conditions-for-use",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Check Conditions For Use",
+    "text": "Check Conditions For Use\nConditions checked for the Poor model:\n\nRandom intercepts: \\(\\gamma_i\\) approximately normal\nMarginal residuals: each child’s residual vector consistent with \\(N(\\mathbf{0}, \\Sigma_i)\\)\nConditional residuals: approximately normal with constant variance\nMulticollinearity: no inflated variance from correlated predictors"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#random-intercept-condition",
+    "href": "MATH354_Final/SlideDeck.html#random-intercept-condition",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Random Intercept Condition",
+    "text": "Random Intercept Condition"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#inferrences",
+    "href": "MATH354_Final/SlideDeck.html#inferrences",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Inferrences",
+    "text": "Inferrences"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#fit-lmer-1",
+    "href": "MATH354_Final/SlideDeck.html#fit-lmer-1",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Fit LMER",
+    "text": "Fit LMER\n\\[\nY_{ij} = (\\beta_0 + \\gamma_i) + \\beta_1\\,\\text{Age}_i + \\beta_2\\,\\text{Inc}_i + \\beta_3\\,\\text{Loc}_i + \\boldsymbol{\\beta}_{4,5,6}^{\\top}\\,\\mathbf{Race}_{ij} + \\varepsilon_{ij}\n\\]\n\n\\(Y_{ij}\\): proportion of child \\(i\\)’s placements of race \\(j\\) into the Middle house\n3-House children only, so there is no condition term\n\\(\\gamma_i \\sim N(0, \\sigma^2_\\gamma)\\), \\(\\varepsilon_{ij} \\sim N(0, \\sigma^2)\\); age and income standardized"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#check-conditions-for-use-1",
+    "href": "MATH354_Final/SlideDeck.html#check-conditions-for-use-1",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Check Conditions For Use",
+    "text": "Check Conditions For Use\nConditions checked for the Middle model:\n\nRandom intercepts: \\(\\gamma_i\\) approximately normal\nMarginal residuals: each child’s residual vector consistent with \\(N(\\mathbf{0}, \\Sigma_i)\\)\nConditional residuals: approximately normal with constant variance\nMulticollinearity: no inflated variance from correlated predictors"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#inferrences-1",
+    "href": "MATH354_Final/SlideDeck.html#inferrences-1",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Inferrences",
+    "text": "Inferrences"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#marginal-residuals",
+    "href": "MATH354_Final/SlideDeck.html#marginal-residuals",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Marginal Residuals",
+    "text": "Marginal Residuals\n\n\n\nFigure 6: Marginal Residual Analysis"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#conditional-residuals",
+    "href": "MATH354_Final/SlideDeck.html#conditional-residuals",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Conditional Residuals",
+    "text": "Conditional Residuals\n\n\n\nFigure 7: Conditional Residual Analysis"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#multicollinearity",
+    "href": "MATH354_Final/SlideDeck.html#multicollinearity",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Multicollinearity",
+    "text": "Multicollinearity\n\n\n\n\n\n\nTerm\nGVIF\nDf\nGVIF^(1/(2*Df))\n\n\n\n\nAge\n1.181\n1\n1.087\n\n\nLocation\n1.247\n1\n1.117\n\n\nIncome\n1.099\n1\n1.048\n\n\nTarget Race\n9.106\n3\n1.445\n\n\nCondition\n4.048\n1\n2.012\n\n\nTarget Race \\(\\times\\) Condition\n22.188\n3\n1.676"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#inference-on-coefficients",
+    "href": "MATH354_Final/SlideDeck.html#inference-on-coefficients",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Inference on coefficients",
+    "text": "Inference on coefficients\n\n\n\n\n\nTable 11: Inferences about Coefficients (Poor)\n\n\n\n\n\n\nterm\nEstimate\nSE\nt\np\n\n\n\n\nIntercept\n0.2822\n0.0461\n6.1267\n0.0000\n\n\nAge\n-0.0097\n0.0186\n-0.5202\n0.6029\n\n\nHaverford\n-0.0220\n0.0324\n-0.6808\n0.4960\n\n\nIncome\n0.0104\n0.0152\n0.6818\n0.4953\n\n\nBlack\n0.0686\n0.0587\n1.1686\n0.2426\n\n\nLatinX\n0.0784\n0.0587\n1.3355\n0.1817\n\n\nAsian\n0.0343\n0.0587\n0.5843\n0.5590\n\n\n2-House\n0.0481\n0.0579\n0.8304\n0.4063\n\n\nBlack \\(\\times\\) 2-House\n0.2422\n0.0814\n2.9769\n0.0029\n\n\nLatinX \\(\\times\\) 2-House\n0.0747\n0.0814\n0.9185\n0.3584\n\n\nAsian \\(\\times\\) 2-House\n0.1233\n0.0814\n1.5161\n0.1295"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#post-hoc-testings",
+    "href": "MATH354_Final/SlideDeck.html#post-hoc-testings",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Post-hoc testings",
+    "text": "Post-hoc testings\n\n\n\n\n\n\nTable 12: Estimated Marginal Means by Condition and Target Race\n\n\n\n\n\n\n\n\n\n\n\n\n\nTable 13: Condition Differences (3-house minus 2-house) Within Each Target Race"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#random-intercept",
+    "href": "MATH354_Final/SlideDeck.html#random-intercept",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Random Intercept",
+    "text": "Random Intercept"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#marginal-residuals-1",
+    "href": "MATH354_Final/SlideDeck.html#marginal-residuals-1",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Marginal Residuals",
+    "text": "Marginal Residuals\n\n\n\nFigure 10: Marginal Residual Analysis (Middle)"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#conditional-residuals-1",
+    "href": "MATH354_Final/SlideDeck.html#conditional-residuals-1",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Conditional Residuals",
+    "text": "Conditional Residuals\n\n\n\nFigure 11: Conditional Residual Analysis (Middle)"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#multicollinearity-1",
+    "href": "MATH354_Final/SlideDeck.html#multicollinearity-1",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Multicollinearity",
+    "text": "Multicollinearity\n\n\n\n\n\n\nTerm\nGVIF\nDf\nGVIF^(1/(2*Df))\n\n\n\n\nAge\n1.258\n1\n1.122\n\n\nLocation\n1.300\n1\n1.140\n\n\nIncome\n1.053\n1\n1.026\n\n\nTarget Race\n1.000\n3\n1.000"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#model-effect-size-1",
+    "href": "MATH354_Final/SlideDeck.html#model-effect-size-1",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Model Effect Size",
+    "text": "Model Effect Size\n\n\n\nOmega2 (partial) |       95% CI\n-------------------------------\n0.07             | [0.00, 1.00]\n\n- One-sided CIs: upper bound fixed at [1.00].\n\n\n[1] \"small\"\n(Rules: cohen1992)"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#anova-1",
+    "href": "MATH354_Final/SlideDeck.html#anova-1",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "ANOVA",
+    "text": "ANOVA\n\n\n\n\n\nTable 16: ANOVA (Middle)\n\n\n\n\n\n\nTerm\nChisq\nDf\nPr(&gt;Chisq)\n\n\n\n\nAge\n6.381\n1\n0.012\n\n\nLocation\n0.610\n1\n0.435\n\n\nIncome\n0.078\n1\n0.780\n\n\nTarget Race\n0.972\n3\n0.808"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#inference-on-coefficients-1",
+    "href": "MATH354_Final/SlideDeck.html#inference-on-coefficients-1",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Inference on coefficients",
+    "text": "Inference on coefficients\n\n\n\n\n\nTable 18: Inferences about Coefficients (Middle)\n\n\n\n\n\n\nterm\nEstimate\nSE\nt\np\n\n\n\n\nIntercept\n0.3520\n0.0398\n8.8368\n0.0000\n\n\nAge\n0.0468\n0.0185\n2.5260\n0.0115\n\n\nHaverford\n-0.0294\n0.0377\n-0.7813\n0.4347\n\n\nIncome\n0.0041\n0.0146\n0.2798\n0.7796\n\n\nBlack\n-0.0294\n0.0460\n-0.6398\n0.5223\n\n\nLatinX\n0.0000\n0.0460\n0.0000\n1.0000\n\n\nAsian\n0.0147\n0.0460\n0.3199\n0.7490"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#conditional-residuals-cont.",
+    "href": "MATH354_Final/SlideDeck.html#conditional-residuals-cont.",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Conditional Residuals (cont.)",
+    "text": "Conditional Residuals (cont.)\n\n\n\nFigure 8: Simulated Conditional Residual"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#anova-cont.",
+    "href": "MATH354_Final/SlideDeck.html#anova-cont.",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "ANOVA (cont.)",
+    "text": "ANOVA (cont.)\n\n\n\n\n\nTable 10: Effect Size (Poor)\n\n\n\n\n\n\nParameter\nOmega2_partial\nCI\nCI_low\nCI_high\n\n\n\n\nAge\n0.000\n0.95\n0.000\n1\n\n\nLocation\n0.000\n0.95\n0.000\n1\n\n\nIncome\n0.000\n0.95\n0.000\n1\n\n\nTarget Race\n0.065\n0.95\n0.020\n1\n\n\nCondition\n0.092\n0.95\n0.044\n1\n\n\nTarget Race \\(\\times\\) Condition\n0.022\n0.95\n0.000\n1"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#post-hoc-testings-estimated-marginal-means",
+    "href": "MATH354_Final/SlideDeck.html#post-hoc-testings-estimated-marginal-means",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Post-hoc testings: Estimated Marginal Means",
+    "text": "Post-hoc testings: Estimated Marginal Means\n\n\n\n\n\nTable 12: Estimated Marginal Means by Condition and Target Race\n\n\n\n\n\n\nCondition\nTargetRace\nemmean\nSE\ndf\nlower.CL\nupper.CL\n\n\n\n\n3-House\nWhite\n0.271\n0.042\n272.751\n0.189\n0.353\n\n\n2-House\nWhite\n0.319\n0.040\n272.766\n0.240\n0.397\n\n\n3-House\nBlack\n0.339\n0.042\n272.751\n0.257\n0.421\n\n\n2-House\nBlack\n0.630\n0.040\n272.766\n0.551\n0.708\n\n\n3-House\nLatinX\n0.349\n0.042\n272.751\n0.267\n0.431\n\n\n2-House\nLatinX\n0.472\n0.040\n272.766\n0.393\n0.551\n\n\n3-House\nAsian\n0.305\n0.042\n272.751\n0.223\n0.387\n\n\n2-House\nAsian\n0.476\n0.040\n272.766\n0.398\n0.555"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#post-hoc-testings-condition-differences",
+    "href": "MATH354_Final/SlideDeck.html#post-hoc-testings-condition-differences",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Post-hoc testings: Condition Differences",
+    "text": "Post-hoc testings: Condition Differences\n\n\n\n\n\nTable 13: Condition Differences (3-house minus 2-house) Within Each Target Race\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nTargetRace\nComparison\nestimate\nSE\ndf\nlower.CL\nupper.CL\n\n\n\n\nWhite\n(3-House) - (2-House)\n-0.048\n0.058\n272.561\n-0.194\n0.097\n\n\nBlack\n(3-House) - (2-House)\n-0.290\n0.058\n272.561\n-0.436\n-0.145\n\n\nLatinX\n(3-House) - (2-House)\n-0.123\n0.058\n272.561\n-0.268\n0.023\n\n\nAsian\n(3-House) - (2-House)\n-0.171\n0.058\n272.561\n-0.317\n-0.026"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#post-hoc-testings-emm-plot",
+    "href": "MATH354_Final/SlideDeck.html#post-hoc-testings-emm-plot",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Post-hoc testings: EMM Plot",
+    "text": "Post-hoc testings: EMM Plot\n\n\n\nFigure 9: Estimated Proportion by Target Race and Condition"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#conditional-residuals-cont.-1",
+    "href": "MATH354_Final/SlideDeck.html#conditional-residuals-cont.-1",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "Conditional Residuals (cont.)",
+    "text": "Conditional Residuals (cont.)\n\n\n\nFigure 12: Simulated Conditional Residual (Middle)"
+  },
+  {
+    "objectID": "MATH354_Final/SlideDeck.html#anova-cont.-1",
+    "href": "MATH354_Final/SlideDeck.html#anova-cont.-1",
+    "title": "Impact of Wealth Framing on Race-Wealth Stereotypes in Children",
+    "section": "ANOVA (cont.)",
+    "text": "ANOVA (cont.)\n\n\n\n\n\nTable 17: Effect Size (Middle)\n\n\n\n\n\n\nParameter\nOmega2_partial\nCI\nCI_low\nCI_high\n\n\n\n\nAge\n0.039\n0.95\n0.003\n1\n\n\nLocation\n0.000\n0.95\n0.000\n1\n\n\nIncome\n0.000\n0.95\n0.000\n1\n\n\nTarget Race\n0.000\n0.95\n0.000\n1"
   }
 ]

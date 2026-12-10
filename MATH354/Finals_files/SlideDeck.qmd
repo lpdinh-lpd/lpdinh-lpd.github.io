@@ -1,0 +1,133 @@
+---
+title: "Data Analysis Title"
+subtitle: "Subtitle"
+author: "First Last"
+date: "December 04, 2026"
+institute: "Colgate University"
+# Bibliography Details
+bibliography: bib.bib  # Name of bib file in the same folder 
+bibliographystyle: apa                   # Bibliography style
+format: 
+  revealjs:
+    theme: [simple, revealstyle.scss]
+    embed-resources: true
+    slide-number: true
+    menu: true # Adds a table of contents icon
+    footer: "MATH 354" # A small footer on every slide
+  beamer:
+    theme: "Moloch"
+    header-includes: |
+      \definecolor{WinterGray}{HTML}{D2D4D6}
+      \definecolor{DarkMaroon}{HTML}{411217}
+      \definecolor{MapleRed}{HTML}{E10028}
+      \definecolor{LakeBlue}{HTML}{004682}
+      \setbeamercolor{frametitle}{bg=WinterGray, fg=DarkMaroon}
+      \setbeamercolor{title separator}{fg=MapleRed, bg=MapleRed}
+      \setbeamercolor{progress bar}{bg=DarkMaroon, fg=MapleRed}
+      \setbeamercolor{section title}{fg=MapleRed}
+      \setbeamercolor{alerted text}{fg=MapleRed}
+      \usepackage{tikz}
+      \addtobeamertemplate{title page}{}{%
+        \begin{tikzpicture}[remember picture,overlay]
+          \node[anchor=north east, xshift=-0.5cm, yshift=-0.5cm] at (current page.north east) {
+            \includegraphics[height=3cm]{ColgateSeal.png}
+          };
+        \end{tikzpicture}
+      }
+      \addtobeamertemplate{frametitle}{}{%
+        \begin{tikzpicture}[remember picture,overlay]
+          \node[anchor=north east, xshift=-0.3cm, yshift=0.05cm] at (current page.north east) {
+            \includegraphics[height=0.85cm]{ColgateSeal.png}
+          };
+        \end{tikzpicture}
+      }
+    mathspec: true
+execute:
+  warning: false
+  message: false
+---
+  
+# Introduction
+
+## Introduction Slide
+* This is an introduction slide
+
+<!-- Some R code here to start up (needs to be on a slide...) -->
+```{r}
+#| label: load-packages
+#| echo: false
+library(tidyverse)
+```
+
+<!-- Custome LaTeX codes -->
+::: {.hidden}
+$$
+\newcommand{\var}{\text{var}}
+\newcommand{\sd}{\text{sd}}
+\newcommand{\cov}{\text{cov}}
+$$
+:::
+
+<!-- Some more R code here to make any printed R code scriptsize -->
+```{r}
+#| echo: false
+default_chunk_hook  <- knitr::knit_hooks$get("chunk")
+
+latex_font_size <- c("Huge", "huge", "LARGE", "Large", 
+                     "large", "normalsize", "small", 
+                     "footnotesize", "scriptsize", "tiny")
+
+knitr::knit_hooks$set(chunk = function(x, options) {
+  x <- default_chunk_hook(x, options)
+  if(options$size %in% latex_font_size) {
+    paste0("\n \\", options$size, "\n\n", 
+      x, 
+      "\n\n \\normalsize"
+    )
+  } else {
+    x
+  }
+})
+
+```
+
+# Syntax Reminders
+
+## Citations
+
+* **Inline citations:** We use @tidyverse to do all of our data wrangling and graphical displays.
+* **Parenthetical citations:** We use the `tidyverse` package to do all of our data wrangling and graphical displays [@tidyverse].
+
+## Figures
+```{r}
+#| label: fig-scatter
+#| fig-cap: "This is a scatterplot of randomly generated data."
+#| fig-width: 8
+#| fig-height: 4
+#| fig-align: center
+set.seed(7272)
+dat <- tibble(x = rnorm(100)) |>
+  mutate(y = 3 + 2*x + rnorm(100))
+
+ggplot(data=dat) + 
+  geom_point(aes(x=x, y=y)) +
+  theme_bw()
+```
+
+## Tables and Figures
+
+* **Labeling:** Give your code chunk a label starting with `fig-` or `tbl-` and add a caption using `#| fig-cap:` or `#| tbl-cap:`.
+* **Referencing:** Type `@fig-label` or `@tbl-label` in your text (e.g., "As shown in @fig-scatter, there is a positive relationship..."). Never hardcode "Figure 1" or "Table 2"!
+* All tables should be formatted (use `knitr::kable()`)
+
+## Callout Boxes
+* You can highlight certain points using callout boxes:
+
+:::{.callout-important title="Definition" icon=false}
+This part is really important or noteworthy.
+:::
+
+# References
+## References{.allowframebreaks .scrollable}
+::: {#refs}
+:::

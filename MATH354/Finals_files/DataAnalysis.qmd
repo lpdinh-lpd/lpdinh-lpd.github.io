@@ -1,0 +1,240 @@
+---
+title: In Class Data Analysis # Title of the document
+
+# Bibliography Details
+bibliography: References.bib  # Name of bib file in the same folder 
+bibliographystyle: apa            # Bibliography style
+
+execute:               # Default settings for code blocks
+  warning: false       # Do not print warnings
+  message: false       # Do not print messages
+  size: "scriptsize"   # Set code size to script size
+
+# Below will do html by default. To render the entire project
+# Use the following code:
+# quarto::quarto_render("Lab10WriteUp.qmd")
+format:
+  pdf:        # Specify .pdf formatting options 
+    documentclass: article     # Document Class
+    number-sections: true      # Number Sections
+    reference-section-title: "References" # Title for reference section
+    code-line-numbers: true    # Line numbers printed in code
+    cap-location: top          # Captions at the top of tables 
+    geometry:
+      - top=0.75in
+      - left=0.75in
+      - bottom=0.75in
+      - right=0.75in
+  html:       # Specify HTML formatting options 
+    number-sections: true      # Number Sections
+    code-fold: true            # Button to show code
+    code-line-numbers: true    # Line numbers printed in code
+    cap-location: top          # Captions at the top of tables and figures
+format-links: [pdf]
+---
+```{r}
+#| echo: false
+
+default_chunk_hook  <- knitr::knit_hooks$get("chunk")
+
+latex_font_size <- c("Huge", "huge", "LARGE", "Large", 
+                     "large", "normalsize", "small", 
+                     "footnotesize", "scriptsize", "tiny")
+
+knitr::knit_hooks$set(chunk = function(x, options) {
+  x <- default_chunk_hook(x, options)
+  if(options$size %in% latex_font_size) {
+    paste0("\n \\", options$size, "\n\n", 
+      x, 
+      "\n\n \\normalsize"
+    )
+  } else {
+    x
+  }
+})
+```
+
+```{r}
+#| label: load-packages
+#| include: false
+library(tidyverse)
+```
+
+# Background
+
+Most research on children's stereotypic race-class associations relies on a two-category, forced-choice paradigm in which children match racial groups to one of two social-class categories (e.g., rich or poor). 
+
+Researchers at Colgate, Haverford, and University of Virginia aimed to evaluate whether this dichotomous format itself contributes to the magnitude of children's apparent race-wealth stereotypes by comparing it to a three-category paradigm that adds a middle-wealth option. 
+
+The researchers obtained a sample of $n=85$ children who were randomly assigned to match White, Black, Asian, and Latinx target children to a low- and high-wealth house (two-house condition) or to a low-, middle-, and high-wealth house (three-house condition). The researchers aimed to evaluate the presence of race-wealth stereotypes in each condition, and, specifically, whether those stereotypes are lessened in the three-house condition. 
+
+# Data 
+Below, I load and present a glimpse of the data.
+```{r}
+#| size: "normalsize"
+dat <- read_csv("Lei26.csv")
+dat<- dat |>
+  dplyr::select(resp, SID, Condition, Age, HHIncome, Race, Gender, Location, t_race) |>
+  rename(Placement = resp,
+         ID = SID,
+         SubRace = Race,
+         SubGender = Gender,
+         TargetRace = t_race) |>
+  mutate(Condition = if_else(Condition=="1", "3-House", "2-House"), #0 is primed (2 houses)
+         Placement = snakecase::to_title_case(Placement),
+         SubGender = case_when(SubGender==1 ~ "Girl", 
+                               SubGender==0 ~ "Boy",
+                               TRUE ~ "Not Reported"),
+         SubRace = case_when(SubRace=="1" ~ "Black",
+                          SubRace=="2" ~ "White", 
+                          SubRace=="3" ~ "Asian", 
+                          SubRace=="4" ~ "LatinX",
+                          SubRace=="5" ~ "Other",
+                          SubRace==""  ~ "Not Reported",
+                          grepl(x=SubRace, pattern = ",") ~ "Multiple",
+                          TRUE         ~ NA),
+          HHIncome = as.numeric(stringr::str_replace(HHIncome, pattern = ",", ""))) |>
+  mutate(Condition = factor(Condition,levels=c("3-House","2-House")),
+         Placement = factor(Placement, levels = c("Poor","Middle","Rich")),
+         TargetRace = factor(TargetRace, levels=c("White","Black","LatinX","Asian")))
+dat |> slice_head(n = 6) |> knitr::kable()
+```
+
+**How would you summarize these data to gain insight into what the answer to the research question might be?**
+
+# Inferential Tasks
+
+## Assess Random Assignment
+
+The researchers want to ensure that the children randomly assigned to the two treatment groups are similar on average.
+
+**(a) How can the researchers assess whether the treatment groups have similar ages? Note, you should be able to take the same approach for incomes.**
+
+**(b) How can the researchers assess whether the treatment groups have similar race breakdowns?**
+
+
+## Regression Analysis
+
+The researchers decided to compute the proportion of times each subject placed a target race in the low- and high-wealth house.
+
+```{r}
+#| size: "normalsize"
+dat |> 
+  group_by(ID, Condition, Age, Location, SubRace, TargetRace) |>
+  dplyr::summarize(n_trials   = n(),
+            Poor  = mean(Placement == "Poor"),
+            Middle = mean(Placement == "Middle"),
+            Rich  = mean(Placement == "Rich"),
+            .groups = "drop") |>
+              dplyr::select(-Middle) |>
+  pivot_longer(c(Poor, Rich),
+               values_to = "Proportion",
+               names_to = "Placement") |>
+  mutate(Placement = factor(Placement, levels = c("Poor", "Rich"))) |>
+  slice_head(n = 6) |> knitr::kable()
+```
+
+**(a) Explain why modeling the initial response -- which house they place the target in -- would be a challenging effort.**
+
+Now, given they are using the proportion of placements as the response, how should the researchers analyze their data to assess whether the conditions lead to differing levels of measured race-wealth stereotypes and that those stereotypes are lessened in the three-house condition? 
+
+**(b) Name the specific statistical method, write out the model equation, and concisely justify why the model is a correct approach. The model should control for Location and Age, and the effect of condition should be able to vary.**
+
+**(c) Explain why it is necessary to filter out the placements into the middle-wealth house.**
+
+**(d) Can you anticipate any issues with the conditions for using the regression model you specified in (b)?**
+
+## Follow-up Analyses
+
+Do the researchers need to conduct any follow-up inference on the model from the previous part to answer their research question? 
+
+**(a) If not, explain how they can answer the question given the model you described. If yes, explain the follow-up analyses that would need to be conducted to answer the research question.**
+
+**(b) How could you modify the model specified in part (b) of the previous section or conduct a secondary analysis to test whether children's wealth placements are driven by simple ingroup favoritism, that is, placing children of their own race in the high-wealth house rather than societal stereotypes?**
+
+**(c) How can the researchers still test whether children used the middle-wealth house differently across target races (e.g., placing Asian and Latinx targets in the middle house more often than White or Black targets)?**
+
+\newpage
+
+(Intentionally blank)
+
+\newpage
+
+**2 Data**
+
+::: {.callout}
+**Solution**:
+\vspace{1.5in}
+:::
+
+
+**3.1 Assess Random Assignment (a)**
+
+::: {.callout}
+**Solution**:
+\vspace{1in}
+:::
+
+**3.1 Assess Random Assignment (b)**
+
+::: {.callout}
+**Solution**:
+\vspace{1in}
+:::
+
+**3.2 Regression Analysis (a)**
+
+::: {.callout}
+**Solution**:
+\vspace{1.5in}
+:::
+
+\newpage
+
+**3.2 Regression Analysis (b)**
+
+::: {.callout}
+**Solution**:
+\vspace{2.5in}
+:::
+
+**3.2 Regression Analysis (c)**
+
+::: {.callout}
+**Solution**:
+\vspace{1.5in}
+:::
+
+
+**3.2 Regression Analysis (d)**
+
+::: {.callout}
+**Solution**:
+\vspace{1.5in}
+:::
+
+\newpage
+
+**3.3 Follow-up Analyses (a)**
+
+::: {.callout}
+**Solution**:
+\vspace{2in}
+:::
+
+**3.3 Follow-up Analyses (b)**
+
+::: {.callout}
+**Solution**:
+\vspace{1.5in}
+:::
+
+**3.3 Follow-up Analyses (c)**
+
+::: {.callout}
+**Solution**:
+\vspace{1.5in}
+:::
+
+
+

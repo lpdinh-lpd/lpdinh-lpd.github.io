@@ -1,0 +1,34 @@
+/*-- scss:defaults --*/
+$winter-gray: #D2D4D6;
+$dark-maroon: #411217;
+$maple-red:   #E10028;
+$lake-blue:   #004682;
+
+$body-bg: #ffffff;
+$body-color: #222222;
+$link-color: $lake-blue;
+$link-color-hover: $maple-red;
+$presentation-heading-color: $dark-maroon;
+
+/*-- scss:rules --*/
+
+// 1. Large seal in the upper-right corner of the Title Slide background layer
+.reveal .slide-background:first-child .slide-background-content {
+  background-image: url("../../../../../ColgateSeal.png") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 30px top 30px !important;
+  background-size: 160px auto !important;
+}
+
+// 2. Gray header bar + smaller seal on all content slides
+.reveal .slides section h2 {
+  background-color: $winter-gray !important;
+  color: $dark-maroon !important;
+  padding: 0.25em 1.8em 0.25em 0.5em !important;
+  border-bottom: 3px solid $maple-red !important;
+
+  background-image: url("../../../../../ColgateSeal.png") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 15px center !important;
+  background-size: auto 75% !important;
+}
