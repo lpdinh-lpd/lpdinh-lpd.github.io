@@ -1,11 +1,10 @@
 ---
-title: "Data Analysis Title"
-subtitle: "Subtitle"
-author: "First Last"
+title: "Impact of Wealth Framing on Race-Wealth Stereotypes in Children"
+author: "Le Dinh, Judah Robbins Bernal"
 date: "December 04, 2026"
 institute: "Colgate University"
 # Bibliography Details
-bibliography: bib.bib  # Name of bib file in the same folder 
+bibliography: References.bib  # Name of bib file in the same folder 
 bibliographystyle: apa                   # Bibliography style
 format: 
   revealjs:
@@ -15,7 +14,7 @@ format:
     menu: true # Adds a table of contents icon
     footer: "MATH 354" # A small footer on every slide
   beamer:
-    theme: "Moloch"
+    theme: "moloch"
     header-includes: |
       \definecolor{WinterGray}{HTML}{D2D4D6}
       \definecolor{DarkMaroon}{HTML}{411217}
@@ -29,15 +28,15 @@ format:
       \usepackage{tikz}
       \addtobeamertemplate{title page}{}{%
         \begin{tikzpicture}[remember picture,overlay]
-          \node[anchor=north east, xshift=-0.5cm, yshift=-0.5cm] at (current page.north east) {
+          \node[anchor=south east, xshift=-0.5cm, yshift=0.5cm] at (current page.south east) {
             \includegraphics[height=3cm]{ColgateSeal.png}
           };
         \end{tikzpicture}
       }
       \addtobeamertemplate{frametitle}{}{%
         \begin{tikzpicture}[remember picture,overlay]
-          \node[anchor=north east, xshift=-0.3cm, yshift=0.05cm] at (current page.north east) {
-            \includegraphics[height=0.85cm]{ColgateSeal.png}
+          \node[anchor=north east, xshift=-0.3cm, yshift=0.5cm] at (current page.north east) {
+            \includegraphics[height=0.5cm]{ColgateSeal.png}
           };
         \end{tikzpicture}
       }
@@ -46,17 +45,151 @@ execute:
   warning: false
   message: false
 ---
-  
-# Introduction
 
-## Introduction Slide
-* This is an introduction slide
+```{r}
+#| label: load-packages
+#| include: false
+library(MASS)
+library(tidyverse)
+library(patchwork)
+library(effectsize)
+library(dplyr) 
+library(GGally)
+library(lme4)
+library(lmerTest)   # masks lme4::lmer; summary() adds Satterthwaite df and p-values
+library(DHARMa)
+library(caret)
+library(emmeans)
+library(pbkrtest)
+
+source("plotResiduals.R")
+source("plotInfluence.R")
+```
+
+## Introduction
+
+```{=latex}
+\let\oldtightlist\tightlist
+\renewcommand{\tightlist}{\setlength{\itemsep}{0.9em}\setlength{\parskip}{0pt}}
+```
+
+* Lei. et al. (2026) ask how the magnitude of race-wealth stereotypes in children are affected by the granularity of available wealth classifications
+* In particular, they consider a 2-house (Rich, Poor), and 3-house (Rich, Middle, Poor) condition ($n = 45$, $n = 40$)
+* Children assigned to each condition are presented target children of various races (White, Black, LatinX, Asian) and instructed to classify each.
+* **RQ1: Are race-wealth stereotypes reduced when a middle class is introduced?**
+* **RQ2: Do racial differences explain placement in middle-wealth houses?**
+
+```{=latex}
+\let\tightlist\oldtightlist
+```
 
 <!-- Some R code here to start up (needs to be on a slide...) -->
 ```{r}
-#| label: load-packages
+# Figures blend into the slide: transparent device + plot backgrounds
+knitr::opts_chunk$set(dev.args = list(bg = "transparent"))
+clear = element_rect(fill = "transparent", colour = NA)
+bg.clear = theme(plot.background       = clear,
+                 legend.background     = clear,
+                 legend.box.background = clear,
+                 legend.key            = clear)
+```
+
+```{r}
+
+## LE'S DATA ###############################################################################
+dat.le = read_csv("Lei26.csv")
+dat.le = dat.le |>
+  dplyr::select(resp, SID, Condition, Age, HHIncome, Race, Gender, Location, t_race) |>
+  rename(Placement = resp,
+         ID = SID,
+         SubRace = Race,
+         SubGender = Gender,
+         TargetRace = t_race) |>
+  mutate(Condition = if_else(Condition=="1", "3-House", "2-House"), #0 is primed (2 houses)
+         Placement = snakecase::to_title_case(Placement),
+         SubGender = case_when(SubGender==1 ~ "Girl", 
+                               SubGender==0 ~ "Boy",
+                               TRUE ~ "Not Reported"),
+         SubRace = case_when(SubRace=="1" ~ "Black",
+                             SubRace=="2" ~ "White", 
+                             SubRace=="3" ~ "Asian", 
+                             SubRace=="4" ~ "LatinX",
+                             SubRace=="5" ~ "Other",
+                             SubRace==""  ~ "Not Reported",
+                             grepl(x=SubRace, pattern = ",") ~ "Multiple",
+                             TRUE         ~ NA_character_),
+         HHIncome = readr::parse_number(as.character(HHIncome))) |>
+  mutate(Condition = factor(Condition, levels = c("2-House","3-House")),  # 2-House = reference
+         Placement = factor(Placement, levels = c("Poor","Middle","Rich")),
+         TargetRace = factor(TargetRace, levels = c("White","Black","LatinX","Asian"))) |> 
+  group_by(ID, Condition, Age, HHIncome, Location, SubRace, TargetRace) |>
+  dplyr::summarize(n_trials = n(),
+                   Poor     = mean(Placement == "Poor"),
+                   Middle   = mean(Placement == "Middle"),
+                   Rich     = mean(Placement == "Rich"),
+                   .groups = "drop") |>
+  # standardize using one row per child so each child counts once
+  mutate(across(c(Age, HHIncome),
+                ~ as.numeric((.x - mean(.x[!duplicated(ID)], na.rm = TRUE)) /
+                               sd(.x[!duplicated(ID)], na.rm = TRUE)),
+                .names = "{.col}_z")) |>
+  pivot_longer(c(Poor, Middle, Rich),
+               values_to = "Proportion",
+               names_to = "Placement") |>
+  mutate(Placement = factor(Placement, levels = c("Poor", "Middle", "Rich")))
+```
+
+```{r}
+dat.poor = dat.le |>
+  filter(Placement == "Poor")
+```
+
+```{r}
+dat.mid = dat.le |> filter(Condition == "3-House", Placement == "Middle")
+```
+
+```{r}
 #| echo: false
-library(tidyverse)
+## JUDAH'S DATA ###############################################################################
+dat = read_csv("Lei26.csv")
+dat = dat |>
+  dplyr::select(resp, SID, Condition, Age, HHIncome, Race, Gender, Location, t_race) |>
+  rename(Placement = resp,
+         ID = SID,
+         SubRace = Race,
+         SubGender = Gender,
+         TargetRace = t_race) |>
+  mutate(Condition = if_else(Condition=="1", "3-House", "2-House"), #0 is primed (2 houses)
+         Placement = snakecase::to_title_case(Placement),
+         SubGender = case_when(SubGender==1 ~ "Girl", 
+                               SubGender==0 ~ "Boy",
+                               TRUE ~ "Not Reported"),
+         SubRace = case_when(SubRace=="1" ~ "Black",
+                          SubRace=="2" ~ "White",
+                          SubRace %in% c("3", "4", "5") ~ "Other",  # Asian, LatinX, Other
+                          grepl(x=SubRace, pattern = ",") ~ "Multiple",
+                          TRUE         ~ NA),                     # blank = not reported
+          SubRace = factor(SubRace, levels = c("White", "Black", "Multiple", "Other")),
+          HHIncome = as.numeric(stringr::str_replace(HHIncome, pattern = ",", ""))) |>
+  mutate(Condition = factor(Condition,levels=c("3-House","2-House")),
+         Placement = factor(Placement, levels = c("Poor","Middle","Rich")),
+         TargetRace = factor(TargetRace, levels=c("White","Black","LatinX","Asian")))
+
+
+# Proposed model: mixed-effects logistic regression on each trial's placement
+# Outcome = placed in Poor house (vs. not); random intercept per subject.
+# 2-House is the reference level so Condition terms are for 3-House, matching the slide equation.
+dat.glmm = dat |>
+  mutate(Age_z    = (Age - mean(Age, na.rm = TRUE)) / sd(Age, na.rm = TRUE),                 # standardized age
+         Income_z = (HHIncome - mean(HHIncome, na.rm = TRUE)) / sd(HHIncome, na.rm = TRUE)) |> # standardized income
+  filter(!is.na(Age_z), !is.na(Income_z)) |>                         # complete cases for predictors
+  mutate(Poor      = as.integer(Placement == "Poor"),
+         Condition = fct_relevel(Condition, "2-House"))
+
+model.glmm = lme4::glmer(Poor ~ Condition * TargetRace + Age_z + Income_z + Location + (1 | ID),
+                         family = binomial, data = dat.glmm)
+
+
 ```
 
 <!-- Custome LaTeX codes -->
@@ -88,46 +221,1274 @@ knitr::knit_hooks$set(chunk = function(x, options) {
     x
   }
 })
+```
+# RQ1: Are race-wealth stereotypes reduced when a middle class is introduced?
 
+## EDA: Placement Breakdown by Race
+
+```{r}
+#| label: fig-placement-donuts
+#| fig-cap: "Distribution of house placements for each target race across condition."
+#| echo: false
+#| fig-width: 8
+#| fig-height: 4.6
+#| fig-align: center
+
+house.fill = c("Poor" = "grey30", "Middle" = "grey65", "Rich" = "grey92")   # dark = poor, light = rich
+house.text = c("Poor" = "white",  "Middle" = "black",  "Rich" = "black")    # label ink per fill
+
+placement.shares = dat |>
+  count(Condition, TargetRace, Placement) |>
+  group_by(Condition, TargetRace) |>
+  mutate(share = n / sum(n)) |>
+  ungroup()
+
+ggplot(placement.shares, aes(x = 2, y = share, fill = Placement)) +
+  geom_col(width = 1, color = "black", linewidth = 0.4,
+           position = position_stack(reverse = TRUE)) +       # Poor starts at 12 o'clock
+  geom_text(aes(label = scales::percent(share, accuracy = 1), color = Placement),
+            position = position_stack(vjust = 0.5, reverse = TRUE),
+            size = 3.6, show.legend = FALSE) +
+  coord_polar(theta = "y") +
+  xlim(0.9, 2.5) +                                            # inner hole
+  facet_grid(fct_rev(Condition) ~ TargetRace, switch = "y") +   # 2-House row on top
+  scale_fill_manual(values = house.fill, name = NULL) +
+  scale_color_manual(values = house.text, guide = "none") +
+  labs(x = NULL, y = NULL) +
+  theme_bw(base_size = 15) +
+  theme(legend.position = "top",
+        panel.grid = element_blank(),
+        panel.border = element_blank(),
+        axis.text = element_blank(),
+        axis.ticks = element_blank(),
+        strip.background = element_blank(),
+        strip.text = element_text(face = "bold"),
+        strip.placement = "outside",
+        panel.spacing = unit(0.2, "lines"),
+        panel.background = clear) +                         # no white squares behind donuts
+  bg.clear
 ```
 
-# Syntax Reminders
+## EDA: Study Design Balance
 
-## Citations
-
-* **Inline citations:** We use @tidyverse to do all of our data wrangling and graphical displays.
-* **Parenthetical citations:** We use the `tidyverse` package to do all of our data wrangling and graphical displays [@tidyverse].
-
-## Figures
 ```{r}
-#| label: fig-scatter
-#| fig-cap: "This is a scatterplot of randomly generated data."
+#| label: fig-balance
+#| fig-cap: "Distribution of subject characteristics by condition"
+#| echo: false
+#| fig-width: 10
+#| fig-height: 4.2
+#| out-width: "100%"
+#| fig-align: center
+
+# Shared encoding for condition: 3-House = black outline, 2-House = filled gray
+cond.fill  = c("3-House" = NA,      "2-House" = "grey70")
+cond.line  = c("3-House" = "black", "2-House" = "grey45")
+cond.width = c("3-House" = 0.9,     "2-House" = 0.3)
+cond.scales = list(
+  scale_fill_manual(values = cond.fill,  name = NULL, na.value = NA, breaks = names(cond.fill)),
+  scale_color_manual(values = cond.line, name = NULL, breaks = names(cond.fill)),
+  scale_linewidth_manual(values = cond.width, name = NULL, breaks = names(cond.fill)))
+
+# --- Subject race: dodged bars ---------------------------------
+race.shares = dat |>
+  distinct(ID, Condition, SubRace) |>                          # one row per child
+  filter(!is.na(SubRace)) |>
+  count(Condition, SubRace) |>
+  group_by(Condition) |>
+  mutate(share = n / sum(n)) |>
+  ungroup()
+
+p.race = ggplot(race.shares, aes(x = SubRace, y = share, fill = Condition,
+                                 color = Condition, linewidth = Condition)) +
+  geom_col(position = position_dodge2(padding = 0.1), width = 0.8) +
+  geom_text(aes(label = scales::percent(share, accuracy = 1)), color = "black",
+            position = position_dodge2(width = 0.8),
+            vjust = -0.4, size = 3.6, show.legend = FALSE) +
+  cond.scales +
+  scale_y_continuous(labels = scales::percent, limits = c(0, 0.6),
+                     expand = expansion(mult = c(0, 0))) +
+  labs(x = NULL, y = "Percent of subjects", title = "Race") +
+  theme_bw(base_size = 15) +
+  theme(panel.grid.major.x = element_blank(),
+        panel.grid.minor   = element_blank())
+
+# --- Age and income: overlaid histograms -----------------------------------
+subjects.hist = dat |>
+  distinct(ID, Condition, Age, HHIncome) |>                    # one row per child
+  mutate(Income = HHIncome / 1000)
+
+overlay.hist = function(var, binwidth, xlab, title) {
+  d = filter(subjects.hist, !is.na(.data[[var]]))
+  ggplot(mapping = aes(x = .data[[var]], fill = Condition,
+                       color = Condition, linewidth = Condition)) +
+    geom_histogram(data = filter(d, Condition == "2-House"),    # filled bars underneath
+                   binwidth = binwidth, boundary = 0) +
+    geom_histogram(data = filter(d, Condition == "3-House"),    # outline on top
+                   binwidth = binwidth, boundary = 0) +
+    cond.scales +
+    scale_y_continuous(breaks = scales::breaks_width(2),         # whole subjects
+                       expand = expansion(mult = c(0, 0.05))) +
+    guides(fill = "none", color = "none", linewidth = "none") +  # legend comes from race panel
+    labs(x = xlab, y = "Subjects", title = title) +
+    theme_bw(base_size = 15) +
+    theme(panel.grid.minor = element_blank())
+}
+
+patchwork::wrap_plots(p.race,
+                      overlay.hist("Age", 1, "Years", "Age"),
+                      overlay.hist("Income", 10, "Thousands of $", "Household income"),
+                      ncol = 3, widths = c(1.15, 1, 1), guides = "collect") +
+  patchwork::plot_annotation(theme = bg.clear) &               # patchwork canvas
+  bg.clear &
+  theme(legend.position = "bottom",
+        plot.title = element_text(face = "bold", size = 15))
+```
+
+## Inference for Study Design Balance
+
+```{r}
+#| label: tbl-balance-race
+#| tbl-cap: "Two sample $\\chi^2$ proportion test for subject race across condition (3-House $n = 35$, 2-House $n=43$)."
+#| echo: false
+
+# One row per child: race composition is a property of the subject, not the trial
+subjects = dat |> distinct(ID, Condition, SubRace) |> filter(!is.na(SubRace))
+
+# For each subject race: is the share of children of that race the same in both conditions?
+balance.tests = map_dfr(levels(dat$SubRace), function(race) {
+  counts = subjects |>
+    group_by(Condition) |>
+    summarize(k = sum(SubRace == race, na.rm = TRUE), n = n(), .groups = "drop")
+  if (sum(counts$k) == 0) {                                # no subjects of this race
+    X2 = NA_real_; p = NA_real_
+  } else {
+    test = suppressWarnings(prop.test(x = counts$k, n = counts$n))  # order: 3-House, 2-House
+    X2 = unname(test$statistic); p = test$p.value
+  }
+  tibble(SubRace = race,
+         p3 = counts$k[1] / counts$n[1],
+         p2 = counts$k[2] / counts$n[2],
+         X2 = X2, p = p)
+})
+
+balance.tests |>
+  mutate(across(c(p3, p2), ~ scales::percent(.x, accuracy = 0.1)),
+         X2 = if_else(is.na(X2), "--", sprintf("%.2f", X2)),
+         p  = if_else(is.na(p),  "--", scales::pvalue(p))) |>
+  knitr::kable(col.names = c("Race", "3-House", "2-House", "$\\chi^2$", "$p$"),
+               align = "lcccc")
+```
+
+```{r}
+#| label: tbl-balance-anova
+#| tbl-cap: "Two-sample ANOVA for age and income cross condition (3-House: Age $n = 40$, Income $n=34$, 2-House: Age $n = 44$, Income $n=38$)"
+#| echo: false
+#| size: "footnotesize"
+
+# One row per child: Age and income are properties of the subject, not the trial
+subjects.num = dat |> distinct(ID, Condition, Age, HHIncome)
+
+anova.row = function(var, label, scale = 1) {
+  d   = subjects.num |> filter(!is.na(.data[[var]]))
+  test = oneway.test(d[[var]] ~ d$Condition, var.equal = TRUE)   # classic one-way ANOVA
+  s   = d |> group_by(Condition) |>
+    summarize(m = mean(.data[[var]] / scale), n = n(), .groups = "drop")
+  tibble(Variable = label,
+         `3-House` = sprintf("%.2f", s$m[1]),
+         `2-House` = sprintf("%.2f", s$m[2]),
+         F  = unname(test$statistic),
+         p  = scales::pvalue(test$p.value))
+}
+
+bind_rows(anova.row("Age", "Age (years)"),
+          anova.row("HHIncome", "Income (thousands)", scale = 1000)) |>
+  knitr::kable(col.names = c("Variable", "3-House", "2-House", "$F$", "$p$"),
+               digits = 2, align = "lcccc")
+```
+
+# Regression Analysis
+
+## Regression Considerations and Proposed Model
+
+:::{.callout-important title="Considerations" icon=false}
+1. Repeated measures
+2. Classification and proportion are not continuous on $\mathbb{R}$
+3. Wealth categories are ordinal
+:::
+
+Ignore ordinal categories, address (1) and (2) via a **mixed-effects logistic regression** available in `R` through `glmer` (@glmer).
+
+:::{.callout-tip title="Proposed Model" icon=false}
+\vspace{-1.2em}
+$$
+\begin{aligned}
+\text{logit}\, P(Y_{ij} &= \text{Poor}) = (\beta_0 + \gamma_i) + \beta_1 x_{1ij} + \beta_2 \text{Inc}_i + \beta_3 \text{Age}_i +  \\
+&+ \beta_4 \text{Loc}_i + \boldsymbol{\beta}_{5,6,7}^{\top} \mathbf{Race}_{ij} + \boldsymbol{\beta}_{8,9,10}^\top \left(x_{1ij} \times \mathbf{Race}_{ij}\right)
+\end{aligned}
+$$
+where $x_{1ij} = I(\text{3-house})$; income and age are standardized.
+:::
+
+## Data Details & Conditions For Use
+**Data**
+
+* Trial level: $Y_{ij} = \begin{cases} 1 & \text{if placed Poor} \\ 0 & \text{if placed Middle or Rich} \end{cases}$
+* Standardize age, income; drop missing $\implies N = 71$ children ($1{,}704$ trials)
+    * 2-House: $37$ ($888$); 3-House: $34$ ($816$)
+
+
+
+**Conditions for Use**
+
+* Log-odds linear in predictors
+* **Random intercepts:** $\gamma_i$ approximately normal
+* Little **multicollinearity** 
+* Not enough observations per predictor - check model fit
+
+
+
+## Conditions for Use: Simulated Residauls
+
+```{r}
+#| label: glmm-sim
+#| echo: false
+
+p.hat = fitted(model.glmm)
+y.obs = dat.glmm$Poor
+u.qr  = runif(length(y.obs), min = ifelse(y.obs == 1, 1 - p.hat, 0),
+                             max = ifelse(y.obs == 1, 1, 1 - p.hat))
+resid.glmm = tibble(resid = qnorm(u.qr),
+                    p.hat = p.hat)                                  # fitted probability
+```
+
+```{r}
+#| label: fig-glmm-fit
+#| fig-cap: "Left: Randomized Quantile Residuals. Right: Residual Histo-q-q"
+#| echo: false
 #| fig-width: 8
 #| fig-height: 4
+#| out-width: "95%"
 #| fig-align: center
-set.seed(7272)
-dat <- tibble(x = rnorm(100)) |>
-  mutate(y = 3 + 2*x + rnorm(100))
 
-ggplot(data=dat) + 
-  geom_point(aes(x=x, y=y)) +
+p.resid = ggplot(resid.glmm, aes(x = p.hat, y = resid)) +
+  geom_point(alpha = 0.2) +
+  geom_hline(yintercept = qnorm(c( 0.5)),             # N(0,1) quartiles
+             linetype = "dashed", color = "grey30", linewidth = 0.5) +
+  geom_quantile(quantiles = c(0.5),                   # fitted quantile curves
+                formula = y ~ poly(x, 2), color = "black", linewidth = 0.8) +
+  scale_x_continuous(limits = c(0, 1)) +
+  labs(x = "Predicted Probability (Poor)", y = "Quantile Residual",
+       title = "Quantile Residuals vs. Fitted") +
+  theme_bw(base_size = 14) + theme(panel.grid.minor = element_blank())
+
+# Histo-q-q of the quantile residuals against the N(0,1) they should follow
+p.qq = histoqq(resid.glmm$resid, dist = "norm", mean = 0, sd = 1) +
+  scale_color_manual(values = c("Gaussian-Assumed" = "black", "Empirical" = "grey55")) +
+  theme(legend.position = "bottom", legend.margin = margin(0, 0, 0, 0))
+
+(p.resid | p.qq) +                                              # residuals vs. fitted | histo-q-q
+  patchwork::plot_annotation(theme = bg.clear) &
+  bg.clear &
+  theme(plot.title = element_text(face = "bold", size = 13))
+```
+
+## Conditions for Use: Random Intercept
+
+```{r}
+#| label: fig-glmm-ranef
+#| fig-cap: "Random Intercept Histo-q-q"
+#| echo: false
+#| fig-width: 5
+#| fig-height: 4
+#| out-width: "55%"
+#| fig-align: center
+
+
+ranef.glmm = lme4::ranef(model.glmm)$ID[, 1]                     # subject random intercepts
+
+# Normal fitted to the estimates themselves: checks shape (BLUPs are shrunk toward 0,
+# so their spread is smaller than sigma_gamma)
+histoqq(ranef.glmm, dist = "norm") +
+  scale_color_manual(values = c("Gaussian-Assumed" = "black", "Empirical" = "grey55")) +
+  labs(color = NULL) +
+  theme(legend.position = "bottom") +
+  bg.clear
+```
+
+## Conditions for Use: Multicollinearity
+
+```{r}
+#| include: false
+# Readable term names for tables (e.g. TargetRaceBlack:Condition2-House -> Black x 2-House)
+pretty.term = function(x) {
+  x = stringr::str_replace_all(x, c("\\(Intercept\\)"     = "Intercept",
+                                    "TargetRace(?=[A-Z])" = "",
+                                    "TargetRace"          = "Target Race",
+                                    "Condition(?=[0-9])"  = "",
+                                    "Location(?=[A-Z])"   = "",
+                                    "HHIncome_z"          = "Income",
+                                    "Income_z"            = "Income",
+                                    "Age_z"               = "Age"))
+  gsub(":", " $\\times$ ", x, fixed = TRUE)
+}
+
+# ANOVA (Wald chi^2) joined with partial omega^2 (Kenward-Roger) in one table
+anova.table = function(mod) {
+  # Overall effect size: partial omega^2 from the full vs. intercept-only F (test itself not reported)
+  mod.null = lmerTest::lmer(Proportion ~ (1 | ID), data = model.frame(mod))
+  kr       = pbkrtest::KRmodcomp(mod, mod.null)
+  F.all    = pbkrtest::getKR(kr, "Fstat")
+  es.all   = effectsize::F_to_omega2(F.all, df = pbkrtest::getKR(kr, "ndf"),
+                                     df_error = pbkrtest::getKR(kr, "ddf"))
+  overall  = tibble::tibble(Term = "Overall model", Chisq = NA, df = NA, p = "",
+                            omega = es.all$Omega2_partial, lo = es.all$CI_low)
+
+  tests = car::Anova(mod) |>
+    as.data.frame() |>
+    tibble::rownames_to_column("Term")
+  es = effectsize::omega_squared(mod, partial = TRUE, ci_method = "kenward") |>
+    as.data.frame() |>
+    dplyr::select(Term = Parameter, omega = Omega2_partial, lo = CI_low, hi = CI_high)
+  dplyr::left_join(tests, es, by = "Term") |>
+    dplyr::transmute(Term  = pretty.term(Term),
+                     Chisq = Chisq, df = Df,
+                     p     = scales::pvalue(`Pr(>Chisq)`),
+                     omega = omega,
+                     lo    = lo) |>                                  # one-sided CI: upper bound is always 1
+    dplyr::bind_rows(overall) |>
+    dplyr::mutate(Chisq = ifelse(is.na(Chisq), "", sprintf("%.2f", Chisq)),   # blank for overall row
+                  df    = ifelse(is.na(df), "", as.character(df)),
+                  lo    = sprintf("%.2f", lo)) |>                       # keep two decimals even when all zero
+    knitr::kable(col.names = c("Term", "$\\chi^2$", "df", "$p$", "$\\omega^2_p$", "95\\% lower"),
+                 digits = c(0, 2, 0, 0, 3, 2), align = "lccccc", escape = FALSE)
+}
+```
+
+```{r}
+#| echo: false
+#| size: "footnotesize"
+car::vif(model.glmm) |>
+  as.data.frame() |>
+  tibble::rownames_to_column("Term") |>
+  mutate(Term = pretty.term(Term)) |>
+  knitr::kable(digits = 3, escape = FALSE)
+```
+
+## Analysis of Fit
+
+```{r}
+#| label: glmm-cv
+#| echo: false
+#| cache: true
+#| cache.extra: !expr list(lme4::fixef(model.glmm), nrow(dat.glmm))
+
+# 10-fold cross-validation grouped by child: all of a child's trials are held out together,
+# so no information about a test child leaks into training. Held-out children have no
+# estimated random intercept, so their predictions use the fixed effects only.
+set.seed(354)
+ids     = unique(dat.glmm$ID)
+fold.of = setNames(sample(rep(1:10, length.out = length(ids))), ids)
+cv.prob = numeric(nrow(dat.glmm))
+for (k in 1:10) {
+  test   = fold.of[as.character(dat.glmm$ID)] == k
+  fit.k  = update(model.glmm, data = dat.glmm[!test, ])
+  cv.prob[test] = predict(fit.k, newdata = dat.glmm[test, ], re.form = NA, type = "response")
+}
+```
+
+:::: {.columns}
+::: {.column width="50%"}
+
+```{r}
+#| label: fig-glmm-roc
+#| fig-cap: "Cross Validation ROC Curve, via @proc"
+#| echo: false
+#| fig-width: 4.2
+#| fig-height: 3.8
+#| out-width: "85%"
+
+# ROC from the out-of-sample (cross-validated) probabilities
+roc.cv  = pROC::roc(dat.glmm$Poor, cv.prob, quiet = TRUE)
+roc.dat = tibble(spec = roc.cv$specificities, sens = roc.cv$sensitivities) |>
+  arrange(desc(spec), sens)
+
+ggplot(roc.dat, aes(x = spec, y = sens)) +
+  annotate("segment", x = 1, y = 0, xend = 0, yend = 1, color = "grey60") +           # chance
+  geom_step(linewidth = 0.8) +
+  annotate("text", x = 0.05, y = 0.05, hjust = 1, vjust = 0, size = 3.5,
+           label = sprintf("AUC = %.2f", pROC::auc(roc.cv))) +
+  scale_x_reverse() +                                                # specificity runs 1 -> 0
+  coord_equal() +
+  labs(x = "Specificity", y = "Sensitivity") +
+  theme_bw(base_size = 12) +
+  theme(panel.grid.minor = element_blank()) +
+  bg.clear
+```
+
+:::
+::: {.column width="50%"}
+
+```{r}
+#| label: fig-glmm-confusion
+#| fig-cap: "Cross Validation Confusion Matrix"
+#| echo: false
+#| fig-width: 4.2
+#| fig-height: 3.8
+#| out-width: "95%"
+
+# yardstick mosaic of the cross-validated predictions (Poor when CV probability > 0.5):
+# column width = observed class size, height = share predicted as each class
+cm.yard = yardstick::conf_mat(tibble(truth    = factor(ifelse(dat.glmm$Poor == 1, "Poor", "Not Poor"),
+                                                       levels = c("Poor", "Not Poor")),
+                                     estimate = factor(ifelse(cv.prob > 0.5, "Poor", "Not Poor"),
+                                                       levels = c("Poor", "Not Poor"))),
+                              truth, estimate)
+cm      = cm.yard$table                                            # rows: prediction, columns: truth
+cm.acc  = sum(diag(cm)) / sum(cm)
+cm.sens = cm["Poor", "Poor"] / sum(cm[, "Poor"])
+cm.spec = cm["Not Poor", "Not Poor"] / sum(cm[, "Not Poor"])
+p.mosaic = autoplot(cm.yard, type = "mosaic")
+
+# Label each tile with n (% of its observed class) and shade correct vs. incorrect
+tiles = p.mosaic$data |>
+  mutate(truth = rep(c("Poor", "Not Poor"), each = 2),
+         pred  = rep(c("Poor", "Not Poor"), times = 2),
+         n     = as.vector(cm.yard$table[c("Poor", "Not Poor"), c("Poor", "Not Poor")]),
+         pct   = n / ave(n, truth, FUN = sum),
+         Correct = ifelse(truth == pred, "Correct", "Incorrect"))
+
+p.mosaic +
+  geom_rect(data = tiles, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax, fill = Correct),
+            color = "white", linewidth = 1, inherit.aes = FALSE) +
+  geom_label(data = tiles, aes(x = (xmin + xmax) / 2, y = (ymin + ymax) / 2,
+                               label = sprintf("%d (%.1f%%)", n, 100 * pct)),
+             inherit.aes = FALSE, size = 3) +
+  scale_fill_manual(values = c("Correct" = "grey45", "Incorrect" = "grey80"), guide = "none") +
+  labs(x = "Truth", y = "Prediction",
+       subtitle = sprintf("Accuracy = %.2f, Sensitivity = %.2f, Specificity = %.2f", cm.acc, cm.sens, cm.spec)) +
+  theme_bw(base_size = 11) +
+  theme(panel.grid = element_blank(), plot.subtitle = element_text(size = 9)) +
+  bg.clear
+```
+
+:::
+::::
+
+## Overall Model Inference
+
+```{r}
+#| label: glmm-lrt
+#| echo: false
+
+# Likelihood-ratio tests: -2 * change in log-likelihood ~ chi^2(df)
+model.null = update(model.glmm, . ~ 1 + (1 | ID))                    # random intercept only
+lrt.all    = anova(model.null, model.glmm)                           # overall model
+lrt.terms  = drop1(model.glmm, test = "Chisq")                       # interaction, age, location
+# Type II: main effects are tested in the additive model (cannot drop them while the interaction is present)
+model.add  = update(model.glmm, . ~ . - Condition:TargetRace)
+lrt.main   = drop1(model.add, test = "Chisq")                        # condition, target race
+```
+
+```{r}
+#| label: tbl-glmm-lrt
+#| tbl-cap: !expr 'paste0("Likelihood-ratio tests ($n$ = ", dplyr::n_distinct(dat.glmm$ID), " subjects)")'
+#| echo: false
+#| size: "footnotesize"
+
+lrt.row = function(tab, term, chi = "LRT", df = "npar", p = "Pr(Chi)")
+  c(tab[term, chi], tab[term, df], tab[term, p])
+
+rbind("Overall"          = c(lrt.all$Chisq[2], lrt.all$Df[2], lrt.all$`Pr(>Chisq)`[2]),
+      "Condition"        = lrt.row(lrt.main,  "Condition"),
+      "Target Race"      = lrt.row(lrt.main,  "TargetRace"),
+      "Cond. $\\times$ Race" = lrt.row(lrt.terms, "Condition:TargetRace"),
+      "Age"              = lrt.row(lrt.terms, "Age_z"),
+      "Income"           = lrt.row(lrt.terms, "Income_z"),
+      "Location"         = lrt.row(lrt.terms, "Location")) |>
+  as.data.frame() |>
+  setNames(c("chi", "df", "p")) |>
+  mutate(p = scales::pvalue(p)) |>
+  knitr::kable(col.names = c("$\\chi^2$", "df", "$p$"),
+               digits = c(1, 0, 3), align = "ccc", escape = FALSE)
+```
+
+## Model Coefficients
+
+```{r}
+#| label: tbl-glmm-coefs
+#| tbl-cap: "Random intercept logistic regression fixed effect estimates"
+#| echo: false
+#| size: "footnotesize"
+
+term.labels = c("(Intercept)"                       = "Intercept",
+                "Condition3-House"                  = "3-House",
+                "TargetRaceBlack"                   = "Black",
+                "TargetRaceLatinX"                  = "LatinX",
+                "TargetRaceAsian"                   = "Asian",
+                "Age_z"                             = "Age",
+                "Income_z"                          = "Income",
+                "LocationHaverford"                 = "Haverford",
+                "Condition3-House:TargetRaceBlack"  = "3-House $\\times$ Black",
+                "Condition3-House:TargetRaceLatinX" = "3-House $\\times$ LatinX",
+                "Condition3-House:TargetRaceAsian"  = "3-House $\\times$ Asian")
+
+coefs = coef(summary(model.glmm))
+
+tibble(Term     = unname(term.labels[rownames(coefs)]),
+       Estimate = coefs[, "Estimate"],
+       SE       = coefs[, "Std. Error"],
+       z        = coefs[, "z value"],
+       p        = scales::pvalue(coefs[, "Pr(>|z|)"])) |>
+  knitr::kable(col.names = c("Term", "Estimate", "SE", "$z$", "$p$"),
+               digits = 2, align = "lcccc", escape = FALSE)
+```
+
+
+# Alternative Model
+
+## Linear Models for Proportions Can Behave Well
+
+* Logistic regression is for binary responses.
+* We can transform these binary responses into continuous responses (although bounded between 0 and 1) and use a mixed effect linear model to model the response.
+* For example, each participant have 6 trials in which they have to classify a White child into different wealth categories. We calculate the **proportion of 6 trials** that the participant placed the target race into the "poor" category. 
+
+:::{.callout-tip title="Linear Mixed Effect Model" icon=false}
+\vspace{-1.2em}
+$$
+\begin{aligned}
+Y_{ij} &= (\beta_0 + \gamma_i) + \beta_1\,\text{Age}_i + \beta_2\,\text{Inc}_i + \beta_3\,\text{Loc}_i + \boldsymbol{\beta}_{4,5,6}^{\top}\,\mathbf{Race}_{ij} \\
+&\quad + \beta_7\,\text{Cond}_i + \boldsymbol{\beta}_{8,9,10}^{\top}\left(\text{Cond}_i \times \mathbf{Race}_{ij}\right) + \varepsilon_{ij}
+\end{aligned}
+$$
+where $Y_{ij}$ is the proportion of child $i$'s placements of race $j$ into the Poor house.
+:::
+
+```{r}
+#| include: false
+dat.le = read_csv("Lei26.csv")
+dat.le = dat.le |>
+  dplyr::select(resp, SID, Condition, Age, HHIncome, Race, Gender, Location, t_race) |>
+  rename(Placement = resp,
+         ID = SID,
+         SubRace = Race,
+         SubGender = Gender,
+         TargetRace = t_race) |>
+  mutate(Condition = if_else(Condition=="1", "3-House", "2-House"), #0 is primed (2 houses)
+         Placement = snakecase::to_title_case(Placement),
+         SubGender = case_when(SubGender==1 ~ "Girl", 
+                               SubGender==0 ~ "Boy",
+                               TRUE ~ "Not Reported"),
+         SubRace = case_when(SubRace=="1" ~ "Black",
+                             SubRace=="2" ~ "White", 
+                             SubRace=="3" ~ "Asian", 
+                             SubRace=="4" ~ "LatinX",
+                             SubRace=="5" ~ "Other",
+                             SubRace==""  ~ "Not Reported",
+                             grepl(x=SubRace, pattern = ",") ~ "Multiple",
+                             TRUE         ~ NA_character_),
+         HHIncome = readr::parse_number(as.character(HHIncome))) |>
+  mutate(Condition = factor(Condition, levels = c("2-House","3-House")),  # 2-House = reference
+         Placement = factor(Placement, levels = c("Poor","Middle","Rich")),
+         TargetRace = factor(TargetRace, levels = c("White","Black","LatinX","Asian"))) |> 
+  group_by(ID, Condition, Age, HHIncome, Location, SubRace, TargetRace) |>
+  dplyr::summarize(n_trials = n(),
+                   Poor     = mean(Placement == "Poor"),
+                   Middle   = mean(Placement == "Middle"),
+                   Rich     = mean(Placement == "Rich"),
+                   .groups = "drop") |>
+  # standardize using one row per child so each child counts once
+  mutate(across(c(Age, HHIncome),
+                ~ as.numeric((.x - mean(.x[!duplicated(ID)], na.rm = TRUE)) /
+                               sd(.x[!duplicated(ID)], na.rm = TRUE)),
+                .names = "{.col}_z")) |>
+  pivot_longer(c(Poor, Middle, Rich),
+               values_to = "Proportion",
+               names_to = "Placement") |>
+  mutate(Placement = factor(Placement, levels = c("Poor", "Middle", "Rich")))
+```
+
+```{r}
+#| include: false
+dat.poor = dat.le |>
+  filter(Placement == "Poor") |>
+  drop_na(Age_z, HHIncome_z, Location, Proportion)
+```
+
+```{r}
+#| include: false
+dat.mid = dat.le|> 
+  filter(Condition == "3-House", Placement == "Middle") |>
+  drop_na(Age_z, HHIncome_z, Location, Proportion)
+```
+
+```{r}
+#| include: false
+# no mixed effects
+  m0 = lm(Proportion ~ Age_z + Location + HHIncome_z + TargetRace * Condition,
+                       data = dat.poor)
+
+# random intercept only
+  m1 = lmer(Proportion ~ Age_z + Location + HHIncome_z + TargetRace * Condition
+                         + (1 | ID),
+                         data = dat.poor)
+```
+
+
+```{r}
+#| include: false
+mod.poor = lmer(Proportion ~ Age_z + Location + HHIncome_z
+                             + TargetRace * Condition + (1 | ID),
+                             data = dat.poor
+)
+```
+
+## Check Conditions For Use
+
+* Random intercepts, marginal residuals and conditional residuals are approximately normal, centered around 0 and have common variance.
+* Not strong multicollinearity
+
+```{r}
+#| include: false
+source("plotResiduals.R")
+source("plotInfluence.R")
+```
+
+## Random Intercept Condition
+
+```{r}
+#| echo: false
+random.intercepts <- ranef(mod.poor)$ID[[1]]
+``` 
+
+* No variance observed in random intercepts
+* Insufficient data for random slopes (i.e., more random effects than observations)
+
+## Marginal Residuals
+
+```{r}
+#| include: false
+margdat <- model.frame(mod.poor) |>
+  mutate(y.hat = as.numeric(model.matrix(mod.poor) %*% fixef(mod.poor))) |>
+  mutate(r.marginal = Proportion - y.hat)
+
+var.r <- sigma(mod.poor)^2
+Sigma.gamma <- as.matrix(VarCorr(mod.poor)$ID)
+
+subjects <- unique(margdat$ID)
+marg.res <- tibble(Subject = subjects, MD = NA_real_, p = NA_real_, z = NA_real_)
+
+for(i in seq_along(subjects)){
+  curr.dat <- margdat |> filter(ID == subjects[i])
+
+  Zi <- rep(1, nrow(curr.dat))
+  Sigma.epsilon.i <- Zi %*% Sigma.gamma %*% t(Zi) + diag(var.r, nrow(curr.dat))
+
+  marg.res$MD[i] <- t(curr.dat$r.marginal) %*% solve(Sigma.epsilon.i) %*% curr.dat$r.marginal
+  marg.res$p[i]  <- pchisq(marg.res$MD[i], df = nrow(curr.dat), lower.tail = FALSE)
+  marg.res$z[i]  <- qnorm(marg.res$p[i], lower.tail = FALSE)
+}
+mr.qq <- histoqq(marg.res$z)
+```
+
+```{r}
+#| label: fig-marg-residuals
+#| fig-cap: "Marginal Residual Analysis"
+#| echo: false
+#| fig-width: 5
+#| fig-height: 4
+#| out-width: "55%"
+#| fig-align: "center"
+
+mr.qq
+```
+
+## Conditional Residuals
+
+```{r}
+#| include: false
+conditional.residuals <- resid(mod.poor)
+
+cr.qq <- histoqq(conditional.residuals)
+
+cr.resvsfit <- ggplot(data = tibble(cr = conditional.residuals / sigma(mod.poor),
+                                    fitted = fitted(mod.poor))) +
+  geom_point(aes(x = fitted, y = cr), shape = 1) +
+  geom_hline(yintercept = 0,
+             color = "#CC79A7",
+             linetype = "dashed",
+             linewidth = 1) +
+  theme_bw() +
+  theme(aspect.ratio = 1) +
+  xlab("Fitted Values") +
+  ylab("Conditional Residuals")
+```
+
+```{r}
+#| label: fig-cond-residuals
+#| fig-cap: "Conditional Residual Analysis"
+#| echo: false
+#| fig-width: 8
+#| fig-height: 4
+#| out-width: "95%"
+#| fig-align: "center"
+
+cr.qq | cr.resvsfit
+```
+
+## Conditional Residuals (cont.)
+
+```{r}
+#| include: false
+sim.res <- DHARMa::simulateResiduals(fittedModel = mod.poor)
+
+simdat <- data.frame(pred_rank = rank(sim.res$fittedPredictedResponse,
+                                      ties.method = "average") /
+                                 length(sim.res$fittedPredictedResponse),
+                     residual = sim.res$scaledResiduals)
+
+hetero.plot <- ggplot(simdat, aes(x = pred_rank, y = residual)) +
+  geom_point(alpha = 0.3) +
+  geom_hline(yintercept = c(0.25, 0.5, 0.75),
+             linetype = "dashed", color = "grey30", linewidth = 0.5) +
+  geom_quantile(quantiles = c(0.25, 0.5, 0.75),
+                formula = y ~ poly(x, 2), color = "black", linewidth = 0.8) +
+  scale_x_continuous(limits = c(0, 1)) +
+  scale_y_continuous(limits = c(0, 1)) +
+  xlab("Rank-Transformed Model Predictions") +
+  ylab("Uniform Residuals") +
+  ggtitle("Simulated Residuals vs. Predicted") +
   theme_bw()
 ```
 
-## Tables and Figures
+```{r}
+#| label: fig-cond-residuals-1
+#| fig-cap: "Simulated Conditional Residual"
+#| echo: false
+#| fig-width: 5
+#| fig-height: 4
+#| out-width: "60%"
+#| fig-align: "center"
 
-* **Labeling:** Give your code chunk a label starting with `fig-` or `tbl-` and add a caption using `#| fig-cap:` or `#| tbl-cap:`.
-* **Referencing:** Type `@fig-label` or `@tbl-label` in your text (e.g., "As shown in @fig-scatter, there is a positive relationship..."). Never hardcode "Figure 1" or "Table 2"!
-* All tables should be formatted (use `knitr::kable()`)
+hetero.plot
+```
 
-## Callout Boxes
-* You can highlight certain points using callout boxes:
+## Multicollinearity
 
-:::{.callout-important title="Definition" icon=false}
-This part is really important or noteworthy.
+```{r}
+#| echo: false
+#| size: "footnotesize"
+car::vif(mod.poor) |>
+  as.data.frame() |>
+  tibble::rownames_to_column("Term") |>
+  mutate(Term = pretty.term(Term)) |>
+  knitr::kable(digits = 3, escape = FALSE)
+```
+
+## Model Comparison
+
+Do random intercepts matter?
+
+```{r}
+#| label: tbl-model-comparison-poor
+#| tbl-cap: "Model comparison (Poor)"
+#| echo: false
+#| size: "footnotesize"
+
+tibble(Model = c("OLS", "Random intercept"),
+       AIC   = c(AIC(m0), AIC(m1)),
+       BIC   = c(BIC(m0), BIC(m1)),
+       RMSE  = c(performance::performance_rmse(m0), performance::performance_rmse(m1))) |>
+  knitr::kable(digits = 3)
+```
+
+## Robustness: Do Subjects Have Own-Race Bias?
+
+:::{.callout-tip title="Linear Mixed Model + Race Match" icon=false}
+\vspace{-1.2em}
+\footnotesize
+$$
+\begin{aligned}
+Y_{ij} &= (\beta_0 + \gamma_i) + \beta_1\,\text{Age}_i + \beta_2\,\text{Inc}_i + \beta_3\,\text{Loc}_i + \boldsymbol{\beta}_{4,5,6}^{\top}\,\mathbf{Race}_{ij} \\
+&\quad + \beta_7\,\text{Cond}_i + \boldsymbol{\beta}_{8,9,10}^{\top}\left(\text{Cond}_i \times \mathbf{Race}_{ij}\right) + \beta_{11}\,\text{Match}_{ij} + \varepsilon_{ij}
+\end{aligned}
+$$
+where $\text{Match}_{ij} = I(\text{child } i\text{'s race} = \text{target race } j)$.
 :::
 
+```{r}
+#| include: false
+# Same-race indicator on the Poor proportions; children with no reported race
+# (or missing predictors) are dropped from BOTH models so they are comparable
+dat.orb = dat.poor |>
+  filter(!is.na(SubRace), SubRace != "Not Reported",
+         !is.na(Age_z), !is.na(HHIncome_z)) |>
+  mutate(SameRace = as.integer(as.character(SubRace) == as.character(TargetRace)))
+```
+
+:::: {.columns}
+::: {.column width="38%"}
+```{r}
+#| label: tbl-own-race
+#| tbl-cap: !expr 'paste0("Base vs. Base + race match ($n$ = ", dplyr::n_distinct(dat.orb$ID), ")")'
+#| echo: false
+#| size: "scriptsize"
+
+f.reduced = Proportion ~ Age_z + Location + HHIncome_z + TargetRace * Condition + (1 | ID)
+f.full    = update(f.reduced, . ~ . + SameRace)                # + race-match indicator
+
+# ML (not REML) so AIC/BIC are comparable across fixed effects
+model.reduced = lmerTest::lmer(f.reduced, data = dat.orb, REML = FALSE)  # lmerTest: summary() reports p-values
+model.full    = lmerTest::lmer(f.full,    data = dat.orb, REML = FALSE)
+
+tibble(Model = c("Base", "+ Match"),
+       AIC   = c(AIC(model.reduced), AIC(model.full)),
+       BIC   = c(BIC(model.reduced), BIC(model.full))) |>
+  knitr::kable(digits = 1, align = "lcc")
+```
+:::
+::: {.column width="62%"}
+```{r}
+#| label: tbl-own-race-coefs
+#| tbl-cap: "Key coefficients (proportion Poor)"
+#| echo: false
+#| size: "scriptsize"
+
+key.terms = c("TargetRaceBlack"                   = "Black",
+              "TargetRaceLatinX"                  = "LatinX",
+              "TargetRaceAsian"                   = "Asian",
+              "TargetRaceBlack:Condition3-House"  = "3H $\\times$ Black",
+              "TargetRaceLatinX:Condition3-House" = "3H $\\times$ LatinX",
+              "TargetRaceAsian:Condition3-House"  = "3H $\\times$ Asian",
+              "SameRace"                          = "Match")
+
+# Estimates and p-values straight from summary() (lmerTest, Satterthwaite df)
+coefs.red  = coef(summary(model.reduced))
+coefs.full = coef(summary(model.full))
+
+pick = function(tab, col) unname(tab[, col][names(key.terms)])  # NA where a term is absent (Match in Base)
+
+tibble(Term   = unname(key.terms),
+       b.base = pick(coefs.red,  "Estimate"),
+       p.base = pick(coefs.red,  "Pr(>|t|)"),
+       b.full = pick(coefs.full, "Estimate"),
+       p.full = pick(coefs.full, "Pr(>|t|)")) |>
+  mutate(across(starts_with("b."), ~ ifelse(is.na(.x), "", sprintf("%.2f", .x))),     # Match not in Base
+         across(starts_with("p."), ~ ifelse(is.na(.x), "", scales::pvalue(.x)))) |>
+  knitr::kable(col.names = c("Term", "Base", "$p$", "+ Match", "$p$"),
+               align = "lcccc", escape = FALSE)
+```
+:::
+::::
+
+## ANOVA
+
+```{r}
+#| include: false
+mod.null.poor = lmer(Proportion ~ (1 | ID),
+                data = dat.poor)
+anova.poor = anova(mod.null.poor, mod.poor)
+```
+
+```{r}
+#| label: tbl-ANOVA
+#| tbl-cap: "ANOVA"
+#| echo: false
+#| size: "footnotesize"
+anova.poor |>
+  knitr::kable(digits = 3)
+```
+
+```{r}
+#| include: false
+r2.poor = 1 - exp(-anova.poor$Chisq[2] / nobs(mod.poor))
+size.poor = as.character(effectsize::interpret_r2(r2.poor, rules = "cohen1988"))
+```
+
+Likelihood-ratio $R^2$ = `r sprintf("%.3f", r2.poor)` (`r size.poor`, Cohen 1988)
+
+## Model Coefficients Agree!
+
+```{r}
+#| label: tbl-coeffs
+#| tbl-cap: "Comparison of fixed effect estimates across random intercept logistic regression and random intercept OLS model."
+#| echo: false
+#| size: "footnotesize"
+
+# Put both models' terms on common names (term order and variable names differ between the fits)
+coef.key = function(x) {
+  x = stringr::str_replace_all(x, c("HHIncome_z" = "Income_z"))
+  vapply(strsplit(x, ":", fixed = TRUE), function(v) paste(sort(v), collapse = ":"), "")
+}
+
+coefs.logit = coef(summary(model.glmm))
+coefs.lin   = coef(summary(mod.poor))
+
+logit.tab = tibble(key = coef.key(rownames(coefs.logit)),
+                   b.logit = coefs.logit[, "Estimate"], p.logit = coefs.logit[, "Pr(>|z|)"])
+lin.tab   = tibble(term = rownames(coefs.lin), key = coef.key(rownames(coefs.lin)),
+                   b.lin = coefs.lin[, "Estimate"],
+                   p.lin = coefs.lin[, "Pr(>|t|)"])                          # lmerTest (Satterthwaite)
+
+lin.tab |>
+  left_join(logit.tab, by = "key") |>
+  transmute(Term    = pretty.term(term),
+            b.logit, p.logit = scales::pvalue(p.logit),
+            b.lin,   p.lin   = scales::pvalue(p.lin)) |>
+  knitr::kable(col.names = c("Term", "Logistic", "$p$", "Linear", "$p$"),
+               digits = 2, align = "lcccc", escape = FALSE)
+```
+
+Models agree with respect to direction and significance for our coefficients of interest.
+
+```{r}
+#| include: false
+# 8 EMMs: 2 conditions x 4 target races
+emm.poor = emmeans(mod.poor, ~ Condition * TargetRace,
+                    weights = "proportional")  
+
+plot.poor = as.data.frame(emm.poor)
+```
+
+## Post-hoc Testing: EMM Plot
+
+```{r}
+#| label: fig-emm
+#| fig-cap: "Estimated Proportion by Target Race and Condition"
+#| echo: false
+#| fig-width: 8
+#| fig-height: 4
+#| out-width: "90%"
+#| fig-align: "center"
+ggplot(plot.poor,
+       aes(x = TargetRace, y = emmean, color = Condition, group = Condition)) +
+  geom_pointrange(aes(ymin = lower.CL, ymax = upper.CL),
+                  position = position_dodge(width = 0.4)) +
+  labs(x = "Target race", y = "Estimated marginal mean proportion",
+       color = NULL) +
+  theme_bw()
+```
+
+## Post-hoc Testing: Estimated Marginal Means
+
+```{r}
+#| include: false
+# 8 EMMs: 2 conditions x 4 target races
+emm.poor = emmeans(mod.poor, ~ Condition * TargetRace,
+                    weights = "proportional")  
+
+plot.poor = as.data.frame(emm.poor)
+```
+
+```{r}
+#| label: tbl-emm
+#| tbl-cap: "Estimated Marginal Means by Condition and Target Race"
+#| echo: false
+#| size: "footnotesize"
+plot.poor |>
+  knitr::kable(digits = 3)
+```
+
+## Post-hoc Testing: Condition Differences
+
+```{r}
+#| label: tbl-pairs-cond
+#| tbl-cap: "Condition Differences (3-house minus 2-house) Within Each Target Race"
+#| echo: false
+#| size: "footnotesize"
+pairs.cond.poor <- pairs(emm.poor, by = "TargetRace", reverse = TRUE) 
+
+pairs.cond.poor <- rbind(pairs.cond.poor, adjust = "bonferroni")
+
+pairs.cond.poor |>
+  confint() |>
+  data.frame() |>
+  rename("Comparison" = "contrast") |>
+  knitr::kable(digits = 3)
+```
+
+## Implications
+
+* In the 2-house condition, changing from White to any other target race increases the proportion of placement in the poor-household category.
+
+* There was a statistically discernible interaction effect of Target Race and Condition. Particularly, Black and Asian were placed into the poor-household category in the 2-house condition more than in the 3-house condition. 
+
+* Introducing a middle-class option reduces the magnitude of race-wealth stereotypes about Black and Asian people in children. 
+
+# RQ2: Do racial differences explain placement in middle-wealth houses?
+
+## Details
+* Within the 3-House Condition, are some target races (over/under)represented in the middle-wealth placement?
+
+:::{.callout-tip title="Linear Mixed Model" icon=false}
+$$
+\begin{aligned}
+Y_{ij} &= (\beta_0 + \gamma_i) + \beta_1\,\text{Age}_i + \beta_2\,\text{Inc}_i + \beta_3\,\text{Loc}_i \\
+&\quad + \boldsymbol{\beta}_{4,5,6}^{\top}\,\mathbf{Race}_{ij} + \varepsilon_{ij}
+\end{aligned}
+$$
+where $Y_{ij}$ is the proportion of child $i$'s placements of race $j$ into the Middle house (3-House children only, so there is no condition term).
+:::
+
+```{r}
+#| include: false
+mod.mid = lmer(Proportion ~ Age_z + Location + HHIncome_z
+                            + TargetRace + (1 | ID),
+                            data = dat.mid)
+```
+
+## EDA: Middle-House Placement by Race and Age
+
+```{r}
+#| label: fig-mid-eda
+#| fig-cap: "Left: Middle-wealth proportion by target race. Right: Middle-wealth proportion by subject age."
+#| echo: false
+#| fig-width: 8
+#| fig-height: 3.6
+#| out-width: "95%"
+#| fig-align: center
+
+# --- By target race: distribution of child x race proportions ---
+
+p.mid.race = ggplot(dat.mid, aes(x = TargetRace, y = Proportion)) +
+  geom_violin(fill = "grey85", color = "black", linewidth = 0.5) +
+  geom_hline(yintercept = 1/3, linetype = "dashed", color = "grey40") +  # chance, drawn over violins
+  scale_y_continuous(limits = c(-0.05, 1.05), breaks = seq(0, 1, 0.25)) +
+  labs(x = "Target Race", y = "Proportion Middle") +
+  theme_bw(base_size = 13) + theme(panel.grid.minor = element_blank())
+
+# --- By age: one point per child (averaged over the four target races) ---
+mid.child = dat.mid |>
+  group_by(ID, Age) |>
+  summarise(Proportion = mean(Proportion), .groups = "drop")
+
+p.mid.age = ggplot(mid.child, aes(x = Age, y = Proportion)) +
+  geom_hline(yintercept = 1/3, linetype = "dashed", color = "grey50") +
+  geom_point(alpha = 0.6) +
+  scale_y_continuous(limits = c(-0.05, 1.05), breaks = seq(0, 1, 0.25)) +
+  labs(x = "Age (years)", y = NULL) +
+  theme_bw(base_size = 13) + theme(panel.grid.minor = element_blank())
+
+patchwork::wrap_plots(p.mid.race, p.mid.age, ncol = 2) +
+  patchwork::plot_annotation(theme = bg.clear) &
+  bg.clear &
+  theme(plot.title = element_text(face = "bold", size = 13))
+```
+
+```{r}
+#| include: false
+# no mixed effects
+m0 = lm(Proportion ~ Age_z + Location + HHIncome_z + TargetRace,
+                     data = dat.mid)
+
+# random intercept only
+m1 = lmer(Proportion ~ Age_z + Location + HHIncome_z + TargetRace
+                       + (1 | ID),
+                       data = dat.mid)
+```
+
+## Check Conditions For Use
+
+* Random intercepts
+* Marginal and conditional residuals
+* Multicollinearity
+
+## Random Intercept
+
+```{r}
+#| echo: false
+random.intercepts <- ranef(mod.mid)$ID[[1]]
+```
+
+* No variance observed in random intercepts
+* Insufficient data for random slopes
+
+## Marginal Residuals
+
+```{r}
+#| include: false
+margdat <- model.frame(mod.mid) |>
+  mutate(y.hat = as.numeric(model.matrix(mod.mid) %*% fixef(mod.mid))) |>
+  mutate(r.marginal = Proportion - y.hat)
+
+var.r <- sigma(mod.mid)^2
+Sigma.gamma <- as.matrix(VarCorr(mod.mid)$ID)
+
+subjects <- unique(margdat$ID)
+marg.res <- tibble(Subject = subjects, MD = NA_real_, p = NA_real_, z = NA_real_)
+
+for(i in seq_along(subjects)){
+  curr.dat <- margdat |> filter(ID == subjects[i])
+
+  Zi <- rep(1, nrow(curr.dat))
+  Sigma.epsilon.i <- Zi %*% Sigma.gamma %*% t(Zi) + diag(var.r, nrow(curr.dat))
+
+  marg.res$MD[i] <- t(curr.dat$r.marginal) %*% solve(Sigma.epsilon.i) %*% curr.dat$r.marginal
+  marg.res$p[i]  <- pchisq(marg.res$MD[i], df = nrow(curr.dat), lower.tail = FALSE)
+  marg.res$z[i]  <- qnorm(marg.res$p[i], lower.tail = FALSE)
+}
+mr.qq <- histoqq(marg.res$z)
+```
+
+```{r}
+#| label: fig-marg-residuals-mid
+#| fig-cap: "Marginal Residual Analysis"
+#| echo: false
+#| fig-width: 5
+#| fig-height: 4
+#| out-width: "55%"
+#| fig-align: "center"
+
+mr.qq
+```
+
+## Conditional Residuals
+
+```{r}
+#| include: false
+conditional.residuals <- resid(mod.mid)
+
+cr.qq <- histoqq(conditional.residuals)
+
+cr.resvsfit <- ggplot(data = tibble(cr = conditional.residuals / sigma(mod.mid),
+                                    fitted = fitted(mod.mid))) +
+  geom_point(aes(x = fitted, y = cr), shape = 1) +
+  geom_hline(yintercept = 0,
+             color = "#CC79A7",
+             linetype = "dashed",
+             linewidth = 1) +
+  theme_bw() +
+  theme(aspect.ratio = 1) +
+  xlab("Fitted Values") +
+  ylab("Conditional Residuals")
+```
+
+```{r}
+#| label: fig-cond-residuals-mid
+#| fig-cap: "Conditional Residual Analysis"
+#| echo: false
+#| fig-width: 8
+#| fig-height: 4
+#| out-width: "95%"
+#| fig-align: "center"
+
+cr.qq | cr.resvsfit
+```
+
+## Conditional Residuals (cont.)
+
+```{r}
+#| include: false
+sim.res <- DHARMa::simulateResiduals(fittedModel = mod.mid)
+
+simdat <- data.frame(pred_rank = rank(sim.res$fittedPredictedResponse,
+                                      ties.method = "average") /
+                                 length(sim.res$fittedPredictedResponse),
+                     residual = sim.res$scaledResiduals)
+
+hetero.plot <- ggplot(simdat, aes(x = pred_rank, y = residual)) +
+  geom_point(alpha = 0.3) +
+  geom_hline(yintercept = c(0.25, 0.5, 0.75),
+             linetype = "dashed", color = "grey30", linewidth = 0.5) +
+  geom_quantile(quantiles = c(0.25, 0.5, 0.75),
+                formula = y ~ poly(x, 2), color = "black", linewidth = 0.8) +
+  scale_x_continuous(limits = c(0, 1)) +
+  scale_y_continuous(limits = c(0, 1)) +
+  xlab("Rank-Transformed Model Predictions") +
+  ylab("Uniform Residuals") +
+  ggtitle("Simulated Residuals vs. Predicted") +
+  theme_bw()
+```
+
+```{r}
+#| label: fig-cond-residuals-1-mid
+#| fig-cap: "Simulated Conditional Residual"
+#| echo: false
+#| fig-width: 5
+#| fig-height: 4
+#| out-width: "60%"
+#| fig-align: "center"
+
+hetero.plot
+```
+
+## Multicollinearity
+
+```{r}
+#| echo: false
+#| size: "footnotesize"
+car::vif(mod.mid) |>
+  as.data.frame() |>
+  tibble::rownames_to_column("Term") |>
+  mutate(Term = pretty.term(Term)) |>
+  knitr::kable(digits = 3, escape = FALSE)
+```
+
+## ANOVA
+
+```{r}
+#| include: false
+mod.null.mid = lmer(Proportion ~ (1 | ID),
+                                data = dat.mid)
+anova.mid = anova(mod.null.mid, mod.mid) 
+```
+
+```{r}
+#| label: tbl-ANOVA-mid
+#| tbl-cap: "ANOVA"
+#| echo: false
+#| size: "footnotesize"
+
+anova.mid|>
+  knitr::kable(digits = 3)
+```
+
+```{r}
+#| include: false
+r2.mid = 1 - exp(-anova.mid$Chisq[2] / nobs(mod.mid))
+size.mid = as.character(effectsize::interpret_r2(r2.mid, rules = "cohen1988"))
+```
+
+Likelihood-ratio $R^2$ = `r sprintf("%.3f", r2.mid)` (`r size.mid`, Cohen 1988)
+
+## Inference on coefficients
+
+```{r}
+#| include: false
+coefs.mid = data.frame(summary(mod.mid)$coefficients, check.names = FALSE) |>
+  tibble::rownames_to_column("term") |>
+  rename("SE" = "Std. Error",
+         "t"  = "t value",
+         "p"  = "Pr(>|t|)")          
+```
+
+```{r}
+#| label: tbl-coeffs-mid
+#| tbl-cap: "Inferences about Coefficients (Middle)"
+#| echo: false
+#| size: "footnotesize"
+coefs.mid |>
+  mutate(term = pretty.term(term)) |>
+  knitr::kable(digits = 4, escape = FALSE)
+```
+
+## Changes from In-Class
+
+**Judah**
+
+* Fit model on logit transformed proportions $\to$ Logistic regression
+* Random slope on condition $\to$ random intercept
+
+**Le**
+
+* Standardize Age + Income
+* Choose response variable as proportion of placement in the poor-household category per subject per race
+* EMM comparisons should be between the proportions of poor-household placement in 2-house vs. 3-house condition for each race.
+* Perform chi-square test to see if participant's race is roughly equally distributed across 2 conditions
+* Include an interaction term between TargetRace and Condition in LMER
+
 # References
-## References{.allowframebreaks .scrollable}
+
+## References {.allowframebreaks .scrollable}
+
 ::: {#refs}
 :::

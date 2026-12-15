@@ -516,27 +516,3 @@ EECD
       theme(legend.position = "bottom")        
   }
 }
-
-
-library(tidyverse)
-beta0 <- 1.0
-beta1 <- 0.5
-
-mu.epsilon <- 0
-sigma.epsilon <- sqrt(0.25)
-
-n <- 50
-
-set.seed(7272)
-x <- runif(n = n, min = 0, max = 5)
-log_y <- beta0 + beta1 * x + rnorm(n, mean = 0, sd = sigma.epsilon)
-y <- exp(log_y)
-
-dat <- tibble(x=x, y=y)
-
-mod <- lm(y ~ x, data=dat)
-plotResiduals(mod, plots=c("histoqq", "qq", "histogram", "ecdf", "fittedVSresid")) # 5
-plotResiduals(mod, plots=c("histoqq", "qq", "ecdf", "fittedVSresid")) # 4
-plotResiduals(mod, plots=c("histoqq", "ecdf", "fittedVSresid")) # 3
-plotResiduals(mod)
-plotResiduals(mod, plots="histoqq")

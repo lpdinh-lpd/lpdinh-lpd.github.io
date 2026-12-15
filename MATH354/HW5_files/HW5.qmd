@@ -920,10 +920,3 @@ f2_n = ((0.5^2)*(var_n)*(1-r2_n))/1
 # Extra Practice
 * I initially had an IRWLS/Quantile regression question that I replaced with Question 1 (which is better practice for y'all). 
 * See [https://www.nature.com/articles/s41598-026-38847-3](https://www.nature.com/articles/s41598-026-38847-3) if you want another practice dataset.
-
-
-
-```{r}
-
-mod.1 = lmer(log(Proportion/(1-Proportion) ~ SubAge + Location + S)
-```
