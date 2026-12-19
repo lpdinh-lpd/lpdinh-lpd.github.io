@@ -575,11 +575,7 @@
     "href": "MATH354/Finals_files/final-presentation.html",
     "title": "Final Presentation",
     "section": "",
-    "text": "Open slides full screen | Download PDF",
-    "crumbs": [
-      "Data Analysis I",
-      "Final Presentation"
-    ]
+    "text": "Open slides full screen | Download PDF"
   },
   {
     "objectID": "index.html",
@@ -1976,7 +1972,11 @@
     "href": "MATH354/Finals/final-presentation.html",
     "title": "Final Presentation",
     "section": "",
-    "text": "Open slides full screen | Download PDF"
+    "text": "Open slides full screen | Download PDF",
+    "crumbs": [
+      "Data Analysis I",
+      "Final Presentation"
+    ]
   },
   {
     "objectID": "MATH354/HW4_files/HW4.html",
