@@ -52,7 +52,7 @@ website:
       - text: "Homework 5: Regression Consult (Cont.)"
         href: MATH354/HW5_files/HW5.qmd
       - text: "Final Presentation"
-        href: MATH354/Finals_files/SlideDeck.qmd
+        href: MATH354/Finals_files/final-presentation.qmd
   
   page-footer:
     left: "© 2026 Colgate University Student Portfolio"
