@@ -3,7 +3,7 @@ title: "Final Presentation"
 page-layout: full
 ---
 
-[Open slides full screen](slides/SlideDeck.html){target="_blank"} |
-[Download PDF](slides/SlideDeck.pdf){target="_blank"}
+[Open slides full screen](Finals/SlideDeck.html){target="_blank"} |
+[Download PDF](Finals/SlideDeck.pdf){target="_blank"}
 
-<iframe src="slides/SlideDeck.html" width="100%" height="700" style="border: 1px solid #ccc;"></iframe>
+<iframe src="Finals/SlideDeck.html" width="100%" height="700" style="border: 1px solid #ccc;"></iframe>
