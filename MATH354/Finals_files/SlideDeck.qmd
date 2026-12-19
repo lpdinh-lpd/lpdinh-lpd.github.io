@@ -11,8 +11,12 @@ format:
     theme: [simple, revealstyle.scss]
     embed-resources: true
     slide-number: true
-    menu: true # Adds a table of contents icon
-    footer: "MATH 354" # A small footer on every slide
+    menu: true
+    footer: "MATH 354"
+    width: 1280
+    height: 720
+    smaller: true
+    scrollable: true
   beamer:
     theme: "moloch"
     header-includes: |
